@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# How the probes test a server from outside.
+modules:
+  # A web address answers 2xx (NIP-11 of a relay, /health of Blossom, a page).
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip6
+      ip_protocol_fallback: true
+      headers:
+        Accept: application/nostr+json

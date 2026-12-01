@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "relay": the metrics of nostr-rs-relay (nodus-challenges) that the agent sends.
+# Every other metric, and every label not listed, stays on the server.
+# A name also covers its suffixes _total, _bucket, _sum, _count and _info.
+# The labels "le" and "quantile" of histograms and summaries are always kept.
+
+[[metric]]
+name = "nostr_connections_open"
+[[metric]]
+name = "nostr_subscriptions_open"
+[[metric]]
+name = "nostr_event_queue"
+[[metric]]
+name = "nostr_event_queue_max"
+[[metric]]
+name = "nostr_db_bytes"
+[[metric]]
+name = "nostr_db_connections"
+[[metric]]
+name = "nostr_nip29_groups"
+[[metric]]
+name = "nostr_relay_build"
+labels = ["version", "commit"]
+[[metric]]
+name = "nostr_connections"
+[[metric]]
+name = "nostr_disconnects"
+labels = ["reason"]
+[[metric]]
+name = "nostr_cmd_req"
+[[metric]]
+name = "nostr_cmd_event"
+[[metric]]
+name = "nostr_cmd_close"
+[[metric]]
+name = "nostr_cmd_auth"
+[[metric]]
+name = "nostr_events_sent"
+[[metric]]
+name = "nostr_events_rate_limited"
+[[metric]]
+name = "nostr_query_abort"
+labels = ["reason"]
+[[metric]]
+name = "nostr_query_seconds"
+[[metric]]
+name = "nostr_filter_seconds"
+[[metric]]
+name = "nostr_events_write_seconds"

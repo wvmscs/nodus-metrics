@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The series of the public page. Only series named "public:…" leave the private
+# supervision (vmagent/publish.yml). They are totals: never a person, never an address.
+# An operator appears under its name only with publier="nom" (vmauth/auth.yml); the
+# others count in the totals only.
+groups:
+  - name: public
+    interval: 1m
+    rules:
+      # Servers in service, by operator that chose to appear.
+      - record: public:service_up
+        expr: max by (exploitant, instance, job) (up{publier="nom", job=~"relay|blossom|b2"})
+      - record: public:services_up:total
+        expr: sum by (job) (up{job=~"relay|blossom|b2"})
+      - record: public:services:total
+        expr: count by (job) (up{job=~"relay|blossom|b2"})
+      - record: public:probe_seconds
+        expr: max by (exploitant, instance, module) (probe_duration_seconds{publier="nom"})
+
+      # Relays.
+      - record: public:relay_connections_open
+        expr: sum by (exploitant) (nostr_connections_open{publier="nom"})
+      - record: public:relay_connections_open:total
+        expr: sum(nostr_connections_open)
+      - record: public:relay_events_received:rate5m
+        expr: sum by (exploitant) (rate(nostr_cmd_event_total{publier="nom"}[5m]))
+      - record: public:relay_events_received:rate5m:total
+        expr: sum(rate(nostr_cmd_event_total[5m]))
+      - record: public:relay_events_sent:rate5m
+        expr: sum by (exploitant) (rate(nostr_events_sent_total{publier="nom"}[5m]))
+      - record: public:relay_events_sent:rate5m:total
+        expr: sum(rate(nostr_events_sent_total[5m]))
+      - record: public:relay_db_bytes
+        expr: sum by (exploitant) (nostr_db_bytes{publier="nom"})
+      - record: public:relay_db_bytes:total
+        expr: sum(nostr_db_bytes)
+      - record: public:relay_nip29_groups:total
+        expr: sum(nostr_nip29_groups)
+
+      # Blossom.
+      - record: public:blossom_bytes_used
+        expr: sum by (exploitant) (blossom2_bytes_used{publier="nom"})
+      - record: public:blossom_bytes_used:total
+        expr: sum(blossom2_bytes_used)
+      - record: public:blossom_blobs:total
+        expr: sum(blossom2_blobs)
+      - record: public:blossom_uploads:rate5m:total
+        expr: sum(rate(blossom2_uploads_total[5m]))
+      - record: public:blossom_downloads:rate5m:total
+        expr: sum(rate(blossom2_downloads_total[5m]))
+
+      # Voluntary reports of B2 nodes (nodus-metrics-collector): estimates for the last
+      # complete week. The collector writes a value only when 20 reports or more support it.
+      - record: public:b2_active_nodes
+        expr: sum(b2_usage_reports)
+      - record: public:b2_platform
+        expr: sum by (platform) (b2_usage_platform)
+      - record: public:b2_version
+        expr: sum by (version) (b2_usage_version)
+      - record: public:b2_tor_on_share
+        expr: sum(b2_usage_tor_on) / sum(b2_usage_reports)
+      - record: public:b2_transport_share
+        expr: sum by (transport) (b2_usage_transport) / scalar(sum(b2_usage_reports))
+      - record: public:b2_energy_share
+        expr: sum by (mode) (b2_usage_energy) / scalar(sum(b2_usage_reports))

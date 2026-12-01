@@ -1,0 +1,110 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The open data of NodusRetis. Read again before each daily writing: no restart.
+# Each column is a query on the "public:…" series, evaluated at the end of each hour.
+
+licence = "CC-BY-4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+publisher = "NodusRetis"
+homepage = "https://etat.nodusretis.org"
+# Time of the daily writing, UTC.
+at = "00:20"
+# A value from the voluntary reports of B2 users is written only from this number of
+# reports (decision D12).
+min_contributions = 20
+
+[[dataset]]
+name = "relays"
+title = "Nostr relays"
+description = "Relays of NodusRetis and of the operators who give their figures, all together."
+[[dataset.column]]
+name = "relays_in_service"
+description = "Relays that answer their agent"
+unit = "relays"
+query = 'sum(public:services_up:total{job="relay"})'
+[[dataset.column]]
+name = "connections_open"
+description = "Open client connections"
+unit = "connections"
+query = "sum(public:relay_connections_open:total)"
+[[dataset.column]]
+name = "events_received_per_second"
+description = "Events received from clients"
+unit = "events per second"
+query = "sum(public:relay_events_received:rate5m:total)"
+[[dataset.column]]
+name = "events_sent_per_second"
+description = "Events sent to clients"
+unit = "events per second"
+query = "sum(public:relay_events_sent:rate5m:total)"
+[[dataset.column]]
+name = "database_bytes"
+description = "Size of the databases"
+unit = "bytes"
+query = "sum(public:relay_db_bytes:total)"
+
+[[dataset]]
+name = "blossom"
+title = "Blossom file servers"
+description = "Blossom servers of NodusRetis and of the operators who give their figures, all together."
+[[dataset.column]]
+name = "servers_in_service"
+description = "Servers that answer their agent"
+unit = "servers"
+query = 'sum(public:services_up:total{job="blossom"})'
+[[dataset.column]]
+name = "bytes_used"
+description = "Space used by the stored files"
+unit = "bytes"
+query = "sum(public:blossom_bytes_used:total)"
+[[dataset.column]]
+name = "files"
+description = "Stored files"
+unit = "files"
+query = "sum(public:blossom_blobs:total)"
+[[dataset.column]]
+name = "uploads_per_second"
+description = "Files received"
+unit = "files per second"
+query = "sum(public:blossom_uploads:rate5m:total)"
+[[dataset.column]]
+name = "downloads_per_second"
+description = "Files served"
+unit = "files per second"
+query = "sum(public:blossom_downloads:rate5m:total)"
+
+[[dataset]]
+name = "b2-usage"
+title = "B2 nodes: voluntary reports"
+description = "Weekly reports that B2 users chose to send. A report has no identifier and its values carry random noise; the figures are estimates for the last complete week."
+[[dataset.column]]
+name = "active_nodes"
+description = "Nodes that sent a report for the last complete week"
+unit = "nodes"
+query = "sum(public:b2_active_nodes)"
+count_query = "sum(public:b2_active_nodes)"
+[[dataset.column]]
+name = "tor_on_share"
+description = "Share of these nodes with Tor on"
+unit = "share, 0 to 1"
+query = "sum(public:b2_tor_on_share)"
+count_query = "sum(public:b2_active_nodes)"
+[[dataset.column]]
+name = "ble_share"
+description = "Share of these nodes that used Bluetooth (mesh)"
+unit = "share, 0 to 1"
+query = 'sum(public:b2_transport_share{transport="ble"})'
+count_query = "sum(public:b2_active_nodes)"
+[[dataset.column]]
+name = "nostr_share"
+description = "Share of these nodes that used Nostr relays"
+unit = "share, 0 to 1"
+query = 'sum(public:b2_transport_share{transport="nostr"})'
+count_query = "sum(public:b2_active_nodes)"
+[[dataset.column]]
+name = "direct_share"
+description = "Share of these nodes that used the direct transport"
+unit = "share, 0 to 1"
+query = 'sum(public:b2_transport_share{transport="direct"})'
+count_query = "sum(public:b2_active_nodes)"

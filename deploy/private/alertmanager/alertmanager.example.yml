@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Where the alerts go. Copy this file to alertmanager/alertmanager.yml.
+# Put the address of the Slack webhook (one line) in alertmanager/slack_webhook.
+# After a change: docker compose kill -s HUP alertmanager (no restart).
+route:
+  receiver: slack
+  group_by: [alertname, exploitant, instance]
+  group_wait: 1m
+  group_interval: 10m
+  repeat_interval: 12h
+
+receivers:
+  - name: slack
+    slack_configs:
+      - api_url_file: /etc/nm/alertmanager/slack_webhook
+        # The channel of the webhook, or another one.
+        # channel: "#supervision"
+        send_resolved: true
+        title: '{{ if eq .Status "firing" }}Alert{{ else }}Solved{{ end }}: {{ .CommonLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "host": a few metrics of node_exporter (the machine itself): disk, memory, load,
+# time since start. Only the mount point and the file system type of a disk are kept.
+
+[[metric]]
+name = "node_filesystem_avail_bytes"
+labels = ["mountpoint", "fstype"]
+[[metric]]
+name = "node_filesystem_size_bytes"
+labels = ["mountpoint", "fstype"]
+[[metric]]
+name = "node_memory_MemAvailable_bytes"
+[[metric]]
+name = "node_memory_MemTotal_bytes"
+[[metric]]
+name = "node_load1"
+[[metric]]
+name = "node_load5"
+[[metric]]
+name = "node_cpu_seconds"
+labels = ["mode"]
+[[metric]]
+name = "node_boot_time_seconds"
+[[metric]]
+name = "node_time_seconds"

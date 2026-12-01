@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The only sender of the public page: the private supervision. Copy this file to
+# vmauth/auth.yml, or run scripts/token.sh, which writes it. Keep it readable by its owner
+# only (chmod 600). Read again every 30 s.
+users:
+  - name: private
+    bearer_token: "<64 hexadecimal digits, from scripts/token.sh>"
+    url_map:
+      - src_paths: ["/api/v1/write"]
+        url_prefix: "http://victoriametrics:8428"

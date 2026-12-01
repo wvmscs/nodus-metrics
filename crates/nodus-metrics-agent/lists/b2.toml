@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "b2": the operating metrics of a B2 node (nodus-retis, `b2 metrics`) that the
+# agent sends. The labels "relay" and "server" exist only when the administrator of the
+# node turns per_relay on (servers of the project); they name a server, never a person.
+
+[[metric]]
+name = "b2_build"
+labels = ["version"]
+[[metric]]
+name = "b2_uptime_seconds"
+[[metric]]
+name = "b2_peers"
+[[metric]]
+name = "b2_stored_packets"
+[[metric]]
+name = "b2_links"
+labels = ["transport"]
+[[metric]]
+name = "b2_mesh_packets"
+labels = ["event"]
+[[metric]]
+name = "b2_mesh_originated_frames"
+[[metric]]
+name = "b2_mesh_dropped"
+labels = ["reason"]
+[[metric]]
+name = "b2_tor_setting"
+[[metric]]
+name = "b2_tor_in_use"
+[[metric]]
+name = "b2_internet_state"
+labels = ["state"]
+[[metric]]
+name = "b2_relays"
+labels = ["used_for", "state"]
+[[metric]]
+name = "b2_relay_events_confirmed"
+labels = ["used_for", "relay"]
+[[metric]]
+name = "b2_relay_events_lost"
+labels = ["used_for", "relay"]
+[[metric]]
+name = "b2_relay_answer_milliseconds"
+labels = ["used_for", "relay"]
+[[metric]]
+name = "b2_blossom_files"
+labels = ["outcome", "server"]

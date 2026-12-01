@@ -1,0 +1,73 @@
+# Supervision privée : installation
+
+Version anglaise de référence : [`private.md`](private.md).
+
+Pour la machine de la supervision privée (Docker rootless suffit). Le proxy HTTPS est sur
+une autre machine.
+
+## Fichiers
+
+```sh
+mkdir supervision && cd supervision
+curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+cp env.example .env
+cp alertmanager/alertmanager.example.yml alertmanager/alertmanager.yml
+```
+
+Résultat :
+
+```
+supervision/
+├── compose.yaml
+├── .env                      versions, ports, mots de passe, flux public, collecteur
+├── vmauth/auth.yml           expéditeurs et jetons (scripts/token.sh)
+├── vmagent/                  liste fermée, sondes des services, flux public
+├── probes/*.yml              adresses sondées de l'extérieur
+├── rules/                    alertes, séries publiques
+├── alertmanager/             alertmanager.yml, slack_webhook
+├── grafana/                  source de données et tableaux de bord
+└── data/                     données de chaque service
+```
+
+## Réglages
+
+- `.env` : `NM_GRAFANA_PASSWORD`, `NM_INTERNAL_KEY`, les ports (`NM_RECEIVER_PORTS`,
+  `NM_GRAFANA_PORTS`, ex. `[2001:db8::5]:8427:8427`). Chaque ligne est commentée.
+- `alertmanager/slack_webhook` : l'adresse du webhook Slack, sur une ligne.
+- `probes/*.yml` : une ligne par adresse à sonder (voir `probes/example.yml`).
+
+## Démarrage
+
+```sh
+docker compose up -d                       # supervision
+docker compose --profile public up -d      # avec le flux de la page publique
+docker compose --profile usage up -d       # avec le collecteur des rapports B2
+```
+
+Résultat : `docker compose ps` montre chaque service `running`. Grafana répond sur
+`NM_GRAFANA_PORTS`, avec 7 tableaux de bord dans le dossier « NodusRetis ».
+
+## Expéditeurs
+
+```sh
+scripts/token.sh add relay001 nom      # affiche le jeton, une fois ; « total » : totaux seulement
+scripts/token.sh remove relay001
+scripts/token.sh list
+```
+
+Le changement s'applique sous 30 s, sans redémarrage. Le proxy renvoie
+`https://<nom de la réception>/api/v1/write` vers `NM_RECEIVER_PORTS`.
+
+## Collecteur des rapports B2
+
+1. `.env` : `NM_COLLECTOR_SECRET`, `NM_COLLECTOR_RELAYS` (commentés dans `env.example`).
+2. `docker compose run --rm --no-deps collector nodus-metrics-collector --show-key`
+   affiche la clé (`npub…`) à mettre dans `B2_USAGE_COLLECTOR` de B2.
+3. `docker compose --profile usage up -d`.
+
+## Changements et mise à jour
+
+- `vmauth/`, `vmagent/scrape.yml`, `probes/`, `rules/` : relus sous 30 s.
+- `alertmanager.yml` : `docker compose kill -s HUP alertmanager`.
+- `vmagent/receive-relabel.yml` : `docker compose kill -s HUP receiver`.
+- Mise à jour : `docker compose pull && docker compose up -d`.

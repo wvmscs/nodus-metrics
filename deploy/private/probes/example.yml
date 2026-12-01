@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Example. Copy to http-<group>.yml (the names that vmagent reads; read again every 30 s).
+# Web addresses: the address of a relay (its NIP-11 answer), /health of Blossom, a page.
+# The probe also reads the expiry date of the TLS certificate.
+- targets:
+    - https://relay001.nodusretis.org
+    - https://blossom001.nodusretis.org/health
+  labels:
+    exploitant: nodusretis
+    publier: nom
