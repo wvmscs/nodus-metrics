@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Files that cannot hold a header (Markdown, JSON, lock files, ignore files, licence
+# texts). Source files carry their own SPDX header; `reuse lint` checks it.
+version = 1
+
+[[annotations]]
+path = [
+    "**/*.md",
+    "**/*.json",
+    "**/.gitignore",
+    ".dockerignore",
+    "**/Cargo.lock",
+    "rustfmt.toml",
+    "LICENSE",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 William VITAL, FR (wvmscs)"
+SPDX-License-Identifier = "GPL-3.0-or-later"

@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# nodus-metrics-agent next to a relay or a Blossom server: it reads their /metrics,
+# keeps only the closed list, and sends it to the NodusRetis supervision.
+# It opens no port.
+#
+# Files, next to this file:
+#   compose.yaml
+#   .env          NM_TOKEN (the token you received), NM_JOIN_NETWORK, NM_VERSION
+#   agent/agent.toml   from agent.example.toml
+#
+#   docker compose run --rm agent nodus-metrics-agent show --config /etc/nm/agent.toml
+#                                            # what would leave, without sending it
+#   docker compose up -d                     # start
+#   docker compose pull && docker compose up -d   # update
+#
+# The agent joins the network of your servers (NM_JOIN_NETWORK, default
+# "servers_default": the network of servers/compose.yaml of nodusretis-org), and reads
+# them by their service name. Their metrics must listen inside their container
+# (RELAY_METRICS_LISTEN, BLOSSOM2_METRICS_LISTEN, e.g. ":9100"); no port is published.
+# A change of agent/agent.toml applies at once, without a restart (a wrong file is refused and
+# the agent keeps its settings: see docker compose logs agent).
+services:
+  agent:
+    image: "ghcr.io/wvmscs/nodus-metrics:${NM_VERSION:-latest}"
+    restart: unless-stopped
+    command: [nodus-metrics-agent, run, --config, /etc/nm/agent.toml]
+    environment:
+      NODUS_METRICS_TOKEN: "${NM_TOKEN:?set NM_TOKEN in .env}"
+    volumes:
+      # A folder, not a file: a file replaced by an editor stays visible to the agent.
+      - ./agent:/etc/nm:ro,Z
+    networks: [servers]
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+networks:
+  servers:
+    external: true
+    name: "${NM_JOIN_NETWORK:-servers_default}"

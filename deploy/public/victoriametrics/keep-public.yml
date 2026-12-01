@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The public page stores only the "public:…" series. After a change:
+#   docker compose kill -s HUP victoriametrics
+- action: keep
+  source_labels: [__name__]
+  regex: "public:.*"
+- action: labeldrop
+  regex: "publier"

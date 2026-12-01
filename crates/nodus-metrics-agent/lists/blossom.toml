@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "blossom": the metrics of blossom2-rs (nodus-challenges) that the agent sends.
+# Every other metric, and every label not listed, stays on the server.
+
+[[metric]]
+name = "blossom2_build"
+labels = ["version", "commit"]
+[[metric]]
+name = "blossom2_ready"
+labels = ["part"]
+[[metric]]
+name = "blossom2_bytes_used"
+[[metric]]
+name = "blossom2_bytes_max"
+[[metric]]
+name = "blossom2_blobs"
+[[metric]]
+name = "blossom2_blocked_keys"
+[[metric]]
+name = "blossom2_quarantined"
+[[metric]]
+name = "blossom2_uploads"
+[[metric]]
+name = "blossom2_uploaded_bytes"
+[[metric]]
+name = "blossom2_downloads"
+[[metric]]
+name = "blossom2_deletions"
+[[metric]]
+name = "blossom2_request_seconds"
+[[metric]]
+name = "blossom2_refusals"
+labels = ["reason"]

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "jupyterhub": the public demonstration (demo.nodusretis.org). Counts only: no user
+# name, no address.
+
+[[metric]]
+name = "jupyterhub_running_servers"
+[[metric]]
+name = "jupyterhub_total_users"
+[[metric]]
+name = "jupyterhub_active_users"
+labels = ["period"]
+[[metric]]
+name = "jupyterhub_server_spawn_duration_seconds"
+labels = ["status"]
+[[metric]]
+name = "jupyterhub_server_stop_seconds"
+labels = ["status"]

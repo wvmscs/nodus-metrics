@@ -1,0 +1,73 @@
+# Private supervision: install
+
+French version: [`private.fr.md`](private.fr.md).
+
+For the machine of the private supervision (Docker rootless is enough). The HTTPS proxy is
+on another machine.
+
+## Files
+
+```sh
+mkdir supervision && cd supervision
+curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+cp env.example .env
+cp alertmanager/alertmanager.example.yml alertmanager/alertmanager.yml
+```
+
+Result:
+
+```
+supervision/
+├── compose.yaml
+├── .env                      versions, ports, passwords, public feed, collector
+├── vmauth/auth.yml           senders and tokens (scripts/token.sh)
+├── vmagent/                  closed list, probes of the services, public feed
+├── probes/*.yml              addresses probed from outside
+├── rules/                    alerts, public series
+├── alertmanager/             alertmanager.yml, slack_webhook
+├── grafana/                  data source and dashboards
+└── data/                     data of each service
+```
+
+## Settings
+
+- `.env`: `NM_GRAFANA_PASSWORD`, `NM_INTERNAL_KEY`, the ports (`NM_RECEIVER_PORTS`,
+  `NM_GRAFANA_PORTS`, e.g. `[2001:db8::5]:8427:8427`). Each line is commented.
+- `alertmanager/slack_webhook`: the address of the Slack webhook, one line.
+- `probes/*.yml`: one line per address to probe (see `probes/example.yml`).
+
+## Start
+
+```sh
+docker compose up -d                       # supervision
+docker compose --profile public up -d      # with the feed of the public page
+docker compose --profile usage up -d       # with the collector of the B2 reports
+```
+
+Result: `docker compose ps` shows every service `running`. Grafana answers on
+`NM_GRAFANA_PORTS`, with 7 dashboards in the folder « NodusRetis ».
+
+## Senders
+
+```sh
+scripts/token.sh add relay001 nom      # prints the token, once; « total »: totals only
+scripts/token.sh remove relay001
+scripts/token.sh list
+```
+
+The change applies within 30 s, without a restart. The proxy forwards
+`https://<receiver name>/api/v1/write` to `NM_RECEIVER_PORTS`.
+
+## Collector of the B2 reports
+
+1. `.env`: `NM_COLLECTOR_SECRET`, `NM_COLLECTOR_RELAYS` (commented in `env.example`).
+2. `docker compose run --rm --no-deps collector nodus-metrics-collector --show-key`
+   prints the key (`npub…`) to put in `B2_USAGE_COLLECTOR` of B2.
+3. `docker compose --profile usage up -d`.
+
+## Changes and update
+
+- `vmauth/`, `vmagent/scrape.yml`, `probes/`, `rules/`: read again within 30 s.
+- `alertmanager.yml`: `docker compose kill -s HUP alertmanager`.
+- `vmagent/receive-relabel.yml`: `docker compose kill -s HUP receiver`.
+- Update: `docker compose pull && docker compose up -d`.

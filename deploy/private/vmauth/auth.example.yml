@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Senders accepted by the receiver. Copy this file to vmauth/auth.yml.
+# One block per sender: scripts/token.sh adds it, with a new token. This file holds the
+# tokens: keep it readable by its owner only (chmod 600). vmauth reads it again every
+# 30 s: no restart.
+#
+# The labels are set here, from the token; a sender cannot change them:
+#   exploitant  the name of the operator;
+#   publier     "nom": the public page shows the figures of this operator under its name;
+#               "total": the figures count only in the totals of the public page.
+# A sender can write only to /api/v1/write.
+users:
+  - name: nodusretis
+    bearer_token: "<64 hexadecimal digits, from scripts/token.sh>"
+    url_map:
+      - src_paths: ["/api/v1/write"]
+        url_prefix: "http://receiver:8429?extra_label=exploitant=nodusretis&extra_label=publier=nom"

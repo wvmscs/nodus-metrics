@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "b2-usage": the totals of the voluntary reports of B2 users, made by
+# nodus-metrics-collector for the last complete week. Each value is an estimate, written
+# only when it reaches the minimum number of reports.
+
+[[metric]]
+name = "b2_usage_reports"
+[[metric]]
+name = "b2_usage_platform"
+labels = ["platform"]
+[[metric]]
+name = "b2_usage_version"
+labels = ["version"]
+[[metric]]
+name = "b2_usage_tor_on"
+[[metric]]
+name = "b2_usage_transport"
+labels = ["transport"]
+[[metric]]
+name = "b2_usage_peers"
+labels = ["class"]
+[[metric]]
+name = "b2_usage_messages"
+labels = ["class"]
+[[metric]]
+name = "b2_usage_relays_reachable"
+labels = ["class"]
+[[metric]]
+name = "b2_usage_energy"
+labels = ["mode"]
+[[metric]]
+name = "nodus_metrics_collector_build"
+labels = ["version"]

@@ -1,0 +1,114 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Public page of NodusRetis: "state of the network", and the open data.
+# It stores only the "public:…" series that the private supervision sends: totals,
+# never a person, never an address. It has no access to the private supervision.
+#
+# Files, next to this file:
+#   compose.yaml
+#   .env                          from env.example
+#   vmauth/auth.yml               the token of the private supervision (scripts/token.sh)
+#   victoriametrics/keep-public.yml   keeps only the "public:…" series
+#   opendata/datasets.toml        the files of the open data
+#   grafana/                      data source and dashboard, read at start
+#   data/                         the data of each service
+#
+#   docker compose up -d                          # start
+#   docker compose pull && docker compose up -d   # update
+#
+# Where each service listens is the administrator's choice: NM_RECEIVER_PORTS,
+# NM_GRAFANA_PORTS, NM_OPENDATA_PORTS ("[address:]port:container port"). The HTTPS proxy
+# is on another machine.
+services:
+  victoriametrics:
+    image: "victoriametrics/victoria-metrics:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -storageDataPath=/storage
+      - -retentionPeriod=${NM_RETENTION:-100y}
+      - -httpListenAddr=:8428
+      - -relabelConfig=/etc/nm/victoriametrics/keep-public.yml
+    volumes:
+      - ./victoriametrics:/etc/nm/victoriametrics:ro,Z
+      - ./data/victoriametrics:/storage:rw,Z
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  vmauth:
+    image: "victoriametrics/vmauth:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -auth.config=/etc/nm/vmauth/auth.yml
+      - -httpListenAddr=:8427
+      - -configCheckInterval=30s
+      - -pprofAuthKey=${NM_INTERNAL_KEY:?set NM_INTERNAL_KEY in .env}
+      - -metricsAuthKey=${NM_INTERNAL_KEY}
+      - -flagsAuthKey=${NM_INTERNAL_KEY}
+      - -reloadAuthKey=${NM_INTERNAL_KEY}
+    ports:
+      - "${NM_RECEIVER_PORTS:-8427:8427}"
+    volumes:
+      - ./vmauth:/etc/nm/vmauth:ro,Z
+    logging: *logging
+
+  grafana:
+    image: "grafana/grafana:${NM_GRAFANA_VERSION:-13.2.7}"
+    restart: unless-stopped
+    ports:
+      - "${NM_GRAFANA_PORTS:-3000:3000}"
+    environment:
+      GF_SERVER_ROOT_URL: "${NM_GRAFANA_URL:-}"
+      # Read only, for everyone, without an account.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_PASSWORD: "${NM_GRAFANA_PASSWORD:?set NM_GRAFANA_PASSWORD in .env}"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SNAPSHOTS_ENABLED: "false"
+      GF_EXPLORE_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/nm/dashboards/nm-public.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./grafana/dashboards:/etc/nm/dashboards:ro,Z
+      # A volume: Docker gives it the owner of the image's folder (uid 472).
+      - grafana:/var/lib/grafana
+    logging: *logging
+
+  # Writes the open data files once a day (opendata/datasets.toml).
+  opendata:
+    image: "ghcr.io/wvmscs/nodus-metrics:${NM_VERSION:-latest}"
+    restart: unless-stopped
+    command: [nodus-metrics-opendata, run, --config, /etc/nm/opendata/datasets.toml]
+    environment:
+      NM_OPENDATA_SOURCE: http://victoriametrics:8428
+      NM_OPENDATA_OUT: /srv
+    volumes:
+      - ./opendata:/etc/nm/opendata:ro,Z
+      # The image gives this folder to its account (uid 10001) at each start.
+      - ./data/opendata:/srv:rw,Z
+    logging: *logging
+
+  # Serves the open data files.
+  files:
+    image: "caddy:${NM_CADDY_VERSION:-2.10.2}"
+    restart: unless-stopped
+    command: [caddy, file-server, --root, /srv, --listen, ":8080", --browse]
+    ports:
+      - "${NM_OPENDATA_PORTS:-8080:8080}"
+    volumes:
+      - ./data/opendata:/srv:ro,Z
+    logging: *logging
+
+volumes:
+  grafana:

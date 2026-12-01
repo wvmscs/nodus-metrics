@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# What the private supervision reads itself. Read again every 30 s.
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  # Probes from outside: one file per group, probes/http-*.yml (see probes/example.yml).
+  - job_name: probe-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    file_sd_configs:
+      - files: [/etc/nm/probes/http-*.yml]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - source_labels: [__param_module]
+        target_label: module
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # The supervision itself.
+  - job_name: supervision
+    static_configs:
+      - targets: [victoriametrics:8428, receiver:8429, vmagent:8429, vmalert:8880, alertmanager:9093]
+        labels: {exploitant: nodusretis, publier: total}
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: "(up|vm_app_version|vm_rows|vm_free_disk_space_bytes|vm_data_size_bytes|vmagent_remotewrite_.*|vmalert_alerts_firing|alertmanager_notifications_failed_total)"
+        action: keep

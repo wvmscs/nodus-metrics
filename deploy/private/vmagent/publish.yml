@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The feed of the public page: reads the "public:…" series and sends them (vmagent,
+# profile "public"). Nothing else leaves.
+global:
+  scrape_interval: 1m
+
+scrape_configs:
+  - job_name: public
+    honor_labels: true
+    metrics_path: /federate
+    params:
+      "match[]": ['{__name__=~"public:.*"}']
+    static_configs:
+      - targets: [victoriametrics:8428]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: "public:.*"
+        action: keep
+      - regex: "publier"
+        action: labeldrop

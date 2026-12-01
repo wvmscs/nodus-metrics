@@ -1,0 +1,90 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Alerts of the private supervision (vmalert, MetricsQL). Each alert says what is wrong
+# and on which server. Thresholds are first values: change them here (read again every
+# 30 s).
+groups:
+  - name: agents
+    rules:
+      - alert: AgentSilent
+        expr: lag(nodus_metrics_agent_build_info[1d]) > 300
+        labels: {severity: major}
+        annotations:
+          summary: "No reading from {{ $labels.instance }} ({{ $labels.exploitant }}) for 5 min"
+      - alert: TargetNotRead
+        expr: up == 0
+        for: 5m
+        labels: {severity: major}
+        annotations:
+          summary: "{{ $labels.job }} on {{ $labels.instance }} does not answer its agent"
+
+  - name: probes
+    rules:
+      - alert: ProbeFailed
+        expr: probe_success == 0
+        for: 5m
+        labels: {severity: major}
+        annotations:
+          summary: "{{ $labels.instance }} does not answer from outside ({{ $labels.module }})"
+      - alert: CertificateExpiresSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+        for: 1h
+        labels: {severity: minor}
+        annotations:
+          summary: "Certificate of {{ $labels.instance }} expires in {{ $value | humanizeDuration }}"
+
+  - name: hosts
+    rules:
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.10
+        for: 10m
+        labels: {severity: major}
+        annotations:
+          summary: "{{ $labels.mountpoint }} on {{ $labels.instance }}: less than 10 % free"
+
+  - name: relays
+    rules:
+      - alert: RelayWriteQueueHigh
+        expr: nostr_event_queue / nostr_event_queue_max > 0.8
+        for: 5m
+        labels: {severity: major}
+        annotations:
+          summary: "Write queue of {{ $labels.instance }} is over 80 %"
+      - alert: RelayRefusesMany
+        expr: >
+          sum by (exploitant, instance) (rate(nostr_events_rate_limited_total[15m]))
+          / sum by (exploitant, instance) (rate(nostr_cmd_event_total[15m])) > 0.2
+        for: 15m
+        labels: {severity: minor}
+        annotations:
+          summary: "{{ $labels.instance }} refuses more than 20 % of events (rate-limited)"
+
+  - name: blossom
+    rules:
+      - alert: BlossomNotReady
+        expr: blossom2_ready == 0
+        for: 5m
+        labels: {severity: major}
+        annotations:
+          summary: "Blossom {{ $labels.instance }}: {{ $labels.part }} not ready"
+      - alert: BlossomAlmostFull
+        expr: blossom2_bytes_max > 0 and blossom2_bytes_used / blossom2_bytes_max > 0.9
+        for: 30m
+        labels: {severity: minor}
+        annotations:
+          summary: "Blossom {{ $labels.instance }} is over 90 % full"
+
+  - name: b2
+    rules:
+      - alert: B2NodeOffline
+        expr: b2_internet_state{state="offline"} == 1
+        for: 15m
+        labels: {severity: major}
+        annotations:
+          summary: "B2 node {{ $labels.instance }} has no Internet link"
+      - alert: B2EventsLost
+        expr: sum by (exploitant, instance) (increase(b2_relay_events_lost_total[1h])) > 20
+        labels: {severity: minor}
+        annotations:
+          summary: "B2 node {{ $labels.instance }} lost {{ $value }} events in 1 h"

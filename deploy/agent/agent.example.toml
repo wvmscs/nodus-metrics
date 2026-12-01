@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Settings of nodus-metrics-agent. Copy this file to agent.toml and change it.
+# The token is NOT here: put it in the environment, NODUS_METRICS_TOKEN.
+# See what leaves the server before you start the agent:
+#   nodus-metrics-agent show --config agent.toml
+
+# The name of this server in the supervision. You choose it.
+instance = "relay001"
+
+# Time between two readings. Default: 30s.
+interval = "30s"
+
+# How long readings wait when the receiver does not answer. Default: 6h.
+keep = "6h"
+
+[send]
+# The address that the supervision gave you.
+url = "https://metrics.example.org/api/v1/write"
+# Optional. Send through Tor (a Tor client that listens on 9050):
+# proxy = "socks5h://[::1]:9050"
+# Time limit of one sending. Default: 20s.
+timeout = "20s"
+
+# One [[target]] per endpoint to read.
+# url: http://…, https://…, or unix:/path/of/socket.
+# list: relay, blossom, b2, host, jupyterhub, b2-usage, or the path of your own list (TOML).
+#   `nodus-metrics-agent lists relay` prints a built-in list.
+
+[[target]]
+job = "relay"
+url = "http://nostr_relay:9100/metrics"
+list = "relay"
+
+[[target]]
+job = "blossom"
+url = "http://blossom2:9100/metrics"
+list = "blossom"

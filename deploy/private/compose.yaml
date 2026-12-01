@@ -1,0 +1,196 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Private supervision of NodusRetis: storage, receiver, alerts, Grafana.
+# Images of their projects (Docker Hub); nothing is cloned or compiled here.
+#
+# Files, next to this file:
+#   compose.yaml
+#   .env                         from env.example: versions, ports, Grafana account, public
+#   vmauth/auth.yml              the senders and their tokens (scripts/token.sh writes it)
+#   vmagent/receive-relabel.yml  closed list of the metrics accepted from the senders
+#   vmagent/scrape.yml           what the supervision reads itself (probes)
+#   probes/*.yml                 the addresses to probe from outside
+#   rules/*.yml                  alerts, and the series made for the public page
+#   alertmanager/alertmanager.yml   from alertmanager/alertmanager.example.yml
+#   alertmanager/slack_webhook   the address of the Slack webhook (one line)
+#   grafana/                     data source and dashboards, read at start
+#   data/                        the data of each service
+#
+#   docker compose up -d                                # start
+#   docker compose --profile public up -d               # start, with the public page feed
+#   docker compose --profile usage up -d                # start, with the collector of the B2 reports
+#   docker compose pull && docker compose up -d         # update
+#
+# Where each service listens is the administrator's choice: the "ports" lines
+# (NM_RECEIVER_PORTS, NM_GRAFANA_PORTS), e.g. "[2001:db8::5]:8427:8427" or
+# "192.0.2.5:8427:8427". The HTTPS proxy is on another machine.
+# A change applies without a restart: vmauth, vmagent (scrape.yml, probes/) and vmalert
+# read their files again every 30 s; after a change of alertmanager.yml or of
+# receive-relabel.yml: docker compose kill -s HUP alertmanager (or receiver).
+services:
+  victoriametrics:
+    image: "victoriametrics/victoria-metrics:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -storageDataPath=/storage
+      - -retentionPeriod=${NM_RETENTION:-90d}
+      - -httpListenAddr=:8428
+      - -selfScrapeInterval=30s
+    volumes:
+      - ./data/victoriametrics:/storage:rw,Z
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Checks the token of each sender, adds its labels, and passes the series on.
+  vmauth:
+    image: "victoriametrics/vmauth:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -auth.config=/etc/nm/vmauth/auth.yml
+      - -httpListenAddr=:8427
+      - -configCheckInterval=30s
+      # Debug and internal pages are closed without this key.
+      - -pprofAuthKey=${NM_INTERNAL_KEY:?set NM_INTERNAL_KEY in .env}
+      - -metricsAuthKey=${NM_INTERNAL_KEY}
+      - -flagsAuthKey=${NM_INTERNAL_KEY}
+      - -reloadAuthKey=${NM_INTERNAL_KEY}
+    ports:
+      - "${NM_RECEIVER_PORTS:-8427:8427}"
+    volumes:
+      # A folder, not a file: a file replaced by an editor stays visible to vmauth.
+      - ./vmauth:/etc/nm/vmauth:ro,Z
+    logging: *logging
+
+  # Keeps only the metrics of the closed list, then stores them.
+  receiver:
+    image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -httpListenAddr=:8429
+      - -remoteWrite.url=http://victoriametrics:8428/api/v1/write
+      - -remoteWrite.urlRelabelConfig=/etc/nm/vmagent/receive-relabel.yml
+      - -remoteWrite.tmpDataPath=/data
+      - -remoteWrite.maxDiskUsagePerURL=1GB
+    volumes:
+      - ./vmagent:/etc/nm/vmagent:ro,Z
+      - ./data/receiver:/data:rw,Z
+    logging: *logging
+
+  # Reads the probes and the services of the supervision itself.
+  vmagent:
+    image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -httpListenAddr=:8429
+      - -promscrape.config=/etc/nm/vmagent/scrape.yml
+      - -promscrape.configCheckInterval=30s
+      - -remoteWrite.url=http://victoriametrics:8428/api/v1/write
+      - -remoteWrite.tmpDataPath=/data
+    volumes:
+      - ./vmagent:/etc/nm/vmagent:ro,Z
+      - ./probes:/etc/nm/probes:ro,Z
+      - ./data/vmagent:/data:rw,Z
+    logging: *logging
+
+  blackbox:
+    image: "prom/blackbox-exporter:${NM_BLACKBOX_VERSION:-v0.29.1}"
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/nm/blackbox/blackbox.yml
+    volumes:
+      - ./blackbox:/etc/nm/blackbox:ro,Z
+    logging: *logging
+
+  vmalert:
+    image: "victoriametrics/vmalert:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -datasource.url=http://victoriametrics:8428
+      - -remoteWrite.url=http://victoriametrics:8428
+      - -remoteRead.url=http://victoriametrics:8428
+      - -notifier.url=http://alertmanager:9093
+      - -rule=/etc/nm/rules/*.yml
+      - -evaluationInterval=30s
+      - -configCheckInterval=30s
+      - -external.url=${NM_GRAFANA_URL:-http://grafana:3000}
+    volumes:
+      - ./rules:/etc/nm/rules:ro,Z
+    logging: *logging
+
+  alertmanager:
+    image: "prom/alertmanager:${NM_ALERTMANAGER_VERSION:-v0.35.1}"
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/nm/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager:/etc/nm/alertmanager:ro,Z
+      # A volume: Docker gives it the owner of the image's folder (uid 65534).
+      - alertmanager:/alertmanager
+    logging: *logging
+
+  grafana:
+    image: "grafana/grafana:${NM_GRAFANA_VERSION:-13.2.7}"
+    restart: unless-stopped
+    ports:
+      - "${NM_GRAFANA_PORTS:-3000:3000}"
+    environment:
+      GF_SERVER_ROOT_URL: "${NM_GRAFANA_URL:-}"
+      GF_SECURITY_ADMIN_USER: "${NM_GRAFANA_ADMIN:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${NM_GRAFANA_PASSWORD:?set NM_GRAFANA_PASSWORD in .env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./grafana/dashboards:/etc/nm/dashboards:ro,Z
+      # A volume: Docker gives it the owner of the image's folder (uid 472).
+      - grafana:/var/lib/grafana
+    logging: *logging
+
+  # Sends the public series (rules/public.yml, names "public:…") to the public page.
+  publisher:
+    profiles: [public]
+    image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
+    restart: unless-stopped
+    command:
+      - -envflag.enable
+      - -httpListenAddr=:8429
+      - -promscrape.config=/etc/nm/vmagent/publish.yml
+      - -remoteWrite.tmpDataPath=/data
+    environment:
+      remoteWrite_url: "${NM_PUBLIC_URL:-}"
+      remoteWrite_bearerToken: "${NM_PUBLIC_TOKEN:-}"
+    volumes:
+      - ./vmagent:/etc/nm/vmagent:ro,Z
+      - ./data/publisher:/data:rw,Z
+    logging: *logging
+
+  # Receives the voluntary reports of B2 nodes and keeps weekly totals only (profile
+  # "usage"). It opens no port. Its public key goes into B2_USAGE_COLLECTOR of B2:
+  #   docker compose run --rm --no-deps collector nodus-metrics-collector --show-key
+  collector:
+    profiles: [usage]
+    image: "ghcr.io/wvmscs/nodus-metrics:${NM_VERSION:-latest}"
+    restart: unless-stopped
+    command: [nodus-metrics-collector]
+    environment:
+      NM_COLLECTOR_SECRET: "${NM_COLLECTOR_SECRET:-}"
+      NM_COLLECTOR_RELAYS: "${NM_COLLECTOR_RELAYS:-}"
+      NM_COLLECTOR_PROXY: "${NM_COLLECTOR_PROXY:-}"
+      NM_COLLECTOR_SEND_URL: http://receiver:8429/api/v1/write
+    volumes:
+      - ./data/collector:/data:rw,Z
+    logging: *logging
+
+volumes:
+  grafana:
+  alertmanager:
