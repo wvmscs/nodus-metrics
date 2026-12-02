@@ -149,6 +149,8 @@ services:
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Home page: the overview of the supervision.
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/nm/dashboards/nm-overview.json
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
       - ./grafana/dashboards:/etc/nm/dashboards:ro,Z
