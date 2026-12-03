@@ -3,21 +3,11 @@ SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# nodus-metrics-agent(1)
-
-## NAME
-
-nodus-metrics-agent - send the metrics of a server to the NodusRetis supervision
+# nodus-metrics-agent - send the metrics of a server to the NodusRetis supervision
 
 ## SYNOPSIS
 
-`nodus-metrics-agent run` [`--config` *file*]
-
-`nodus-metrics-agent show` [`--config` *file*]
-
-`nodus-metrics-agent lists` [*name*]
-
-`nodus-metrics-agent relabel`
+`nodus-metrics-agent` *command* [`--config` *file*]
 
 ## DESCRIPTION
 
@@ -28,66 +18,47 @@ nothing on disk.
 
 ## COMMANDS
 
-`run`
-: Read every `interval` and send, without end. The settings file is read again when it
-  changes; a wrong file is refused and the agent keeps its settings.
-
-`show`
-: Read once and print exactly what would be sent, one series per line. Send nothing.
-
-`lists` [*name*]
-: Print the names of the built-in lists, or the list *name*.
-
-`relabel`
-: Print the rule that the receiver of the supervision uses to keep only the metrics of the
-  built-in lists.
+- `run`: Read every `interval` and send, without end. The settings file is read again when it changes. A wrong file is refused and the agent keeps its settings.
+- `show`: Read once and print exactly what would be sent, one series per line. Send nothing.
+- `lists [name]`: Print the names of the built-in lists, or the list *name*.
+- `relabel`: Print the rule that the receiver of the supervision uses to keep only the metrics of the built-in lists.
 
 ## OPTIONS
 
-`-c`, `--config` *file*, `NODUS_METRICS_CONFIG`
-: The settings file. Default: `agent.toml`.
+- `--config` *file*: Settings file, for `run` and `show`. Short form `-c`. Default: `NODUS_METRICS_CONFIG`, else `agent.toml`.
 
 ## SETTINGS FILE
 
-`instance`
-: The name of this server in the supervision.
-
-`interval`
-: Time between two readings. Default `30s`, at least `5s`.
-
-`keep`
-: How long readings wait when the supervision does not answer. Default `6h`.
-
-`[send]` `url`, `proxy`, `timeout`
-: The address of the supervision; an optional SOCKS proxy (`socks5h://…`); the time limit
-  of one sending (default `20s`).
-
-`[[target]]` `job`, `url`, `list`
-: One endpoint to read (`http://…`, `https://…`, `unix:/path`), its name, and its list
-  (built-in name or path of a TOML list).
+- `instance`: The name of this server in the supervision.
+- `interval`: Time between two readings. Default `30s`, at least `5s`.
+- `keep`: How long readings wait when the supervision does not answer. Default `6h`.
+- `[send] url`: The address of the supervision.
+- `[send] proxy`: An optional SOCKS proxy, for example `socks5h://127.0.0.1:9050`.
+- `[send] timeout`: The time limit of one sending. Default `20s`.
+- `[[target]] job`: The name of one endpoint to read.
+- `[[target]] url`: Its address: `http://…`, `https://…` or `unix:/path`.
+- `[[target]] list`: Its list: a built-in name, or the path of a TOML list.
 
 ## ENVIRONMENT
 
-`NODUS_METRICS_TOKEN`
-: The token of this server. Never in the settings file.
-
-`NODUS_METRICS_LOG`
-: Log level. Default `info`.
+- `NODUS_METRICS_TOKEN`: The token of this server. Never in the settings file.
+- `NODUS_METRICS_CONFIG`: The settings file, when `--config` is not given.
+- `NODUS_METRICS_LOG`: Log level. Default `info`.
 
 ## FILES
 
-`agent.toml`
-: The settings. Example: `agent.example.toml`.
+- `agent.toml`: The settings. Example: `agent.example.toml`.
 
 ## EXAMPLES
 
-`NODUS_METRICS_TOKEN=… nodus-metrics-agent show --config agent.toml`
-: See what would leave the server.
+See what would leave the server, then the metrics of the relay that may leave:
 
-`nodus-metrics-agent lists relay`
-: See the metrics of the relay that may leave.
+```sh
+nodus-metrics-agent show --config agent.toml
+nodus-metrics-agent lists relay
+```
 
 ## SEE ALSO
 
-`README.md` of the agent (section « Operating »), `docs/operators/guide.md` of
+The `README.md` of the agent (section « Operating ») and `docs/operators/guide.md` of
 nodus-metrics.
