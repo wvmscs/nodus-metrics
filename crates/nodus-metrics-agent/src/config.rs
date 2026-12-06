@@ -166,9 +166,13 @@ impl Config {
             f.token = token(&f.job, &f.token_env)?;
             let list = AllowList::load(&f.list)?;
             // A file that exists must be readable now; a missing one means no target yet.
-            if let Ok(text) = std::fs::read_to_string(&f.path) {
-                targets::parse(&text, &f.labels, &list)
-                    .with_context(|| format!("target_file {}: {}", f.job, f.path))?;
+            match std::fs::read_to_string(&f.path) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => bail!("target_file {}: {}: {e}", f.job, f.path),
+                Ok(text) => {
+                    targets::parse(&text, &f.labels, &list)
+                        .with_context(|| format!("target_file {}: {}", f.job, f.path))?;
+                }
             }
             lists.push(list);
         }
@@ -225,6 +229,13 @@ mod tests {
             file.to_str().unwrap()
         );
         let e = load_text("nm-agent-broken.toml", &text).unwrap_err();
+        assert!(format!("{e:#}").contains("target_file"), "{e:#}");
+        // A path that cannot be read (here a folder) stops the agent too.
+        let text = format!(
+            "{HEAD}[[target_file]]\njob = \"demo-instance\"\npath = {:?}\nlist = \"b2\"\n",
+            std::env::temp_dir().to_str().unwrap()
+        );
+        let e = load_text("nm-agent-folder.toml", &text).unwrap_err();
         assert!(format!("{e:#}").contains("target_file"), "{e:#}");
         // A missing file is no target yet: the agent starts.
         let text = format!(
