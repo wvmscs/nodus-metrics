@@ -37,3 +37,21 @@ list = "relay"
 job = "blossom"
 url = "http://blossom2:9100/metrics"
 list = "blossom"
+
+# Optional. An endpoint that asks for a token: name the environment variable that holds
+# it (the token itself is never in this file). Example, the hub of the demonstration:
+# [[target]]
+# job = "hub"
+# url = "http://hub:8081/hub/metrics"
+# list = "jupyterhub"
+# token_env = "DEMO_HUB_METRICS_TOKEN"
+
+# Optional. Targets that come and go, written in a file by another program (format
+# file_sd of Prometheus: [{"targets": ["host:port"], "labels": {"session": "…"}}]).
+# Each target is read at http://host:port/metrics. Only the labels named here leave;
+# the address of a target never leaves. A missing file means no target.
+# [[target_file]]
+# job = "demo-instance"
+# path = "/run/demo-targets/instances.json"
+# list = "b2"
+# labels = ["session"]

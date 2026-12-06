@@ -13,7 +13,7 @@
 mod config;
 mod fetch;
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Context, Result};
@@ -23,6 +23,7 @@ use tracing::{info, warn};
 use nodus_metrics_agent::expo;
 use nodus_metrics_agent::filter::{self, AllowList};
 use nodus_metrics_agent::remote::{self, TimeSeries};
+use nodus_metrics_agent::targets;
 
 use crate::config::Config;
 
@@ -101,8 +102,9 @@ async fn main() -> Result<()> {
         Command::Show { config } => {
             let (cfg, lists) = Config::load(&config)?;
             let scraper = scrape_client()?;
-            let mut answered = vec![true; cfg.targets.len()];
-            let batch = read_all(&cfg, &lists, &scraper, true, &mut answered).await;
+            let mut state = State::default();
+            let reads = resolve(&cfg, &lists, &mut state, true);
+            let batch = read_all(&cfg, &lists, &reads, &scraper, true, &mut state).await;
             for s in &batch {
                 println!("{}", text_line(s));
             }
@@ -134,37 +136,127 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-/// Reads every target once, applies its list, and adds `job`, `instance` and `up`.
+/// One endpoint to read in this round.
+struct Read {
+    /// `[[target]]` <n> or `[[target_file]]` <n> + address: the key of `answered`.
+    key: String,
+    job: String,
+    url: String,
+    /// Index in the lists: the `[[target]]` first, then the `[[target_file]]`.
+    list: usize,
+    /// Labels of the file of targets that leave (e.g. `session`).
+    labels: Vec<(String, String)>,
+    token: Option<String>,
+    /// A target of a file: it may not be up yet, or already gone. Not logged, and its
+    /// `up` is sent only when it answered.
+    from_file: bool,
+}
+
+/// What the agent remembers from one round to the next.
+#[derive(Default)]
+struct State {
+    /// A target is said "not read" once, then again only after it answered.
+    answered: HashMap<String, bool>,
+    /// The last good content of each file of targets, by path, and whether its last
+    /// change was refused.
+    files: HashMap<String, (Vec<targets::Found>, bool)>,
+    /// Time of the last successful sending (seconds since 1970), 0 before the first one.
+    last_send: f64,
+}
+
+/// The endpoints to read now: the `[[target]]`, and the content of each file of targets.
+/// A file that cannot be read keeps its last good content (said once); a missing file
+/// means no target.
+fn resolve(cfg: &Config, lists: &[AllowList], state: &mut State, verbose: bool) -> Vec<Read> {
+    let mut out: Vec<Read> = cfg
+        .targets
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Read {
+            key: format!("target {i}"),
+            job: t.job.clone(),
+            url: t.url.clone(),
+            list: i,
+            labels: Vec::new(),
+            token: t.token.clone(),
+            from_file: false,
+        })
+        .collect();
+    for (j, f) in cfg.target_files.iter().enumerate() {
+        let list = cfg.targets.len() + j;
+        let found = match std::fs::read_to_string(&f.path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok((Vec::new(), 0)),
+            Err(e) => Err(anyhow::Error::from(e)),
+            Ok(text) => targets::parse(&text, &f.labels, &lists[list]),
+        };
+        let entry = state.files.entry(f.path.clone()).or_default();
+        match found {
+            Ok((found, refused)) => {
+                if verbose && refused > 0 {
+                    eprintln!("{}: {refused} targets refused (address or key)", f.job);
+                }
+                *entry = (found, false);
+            }
+            Err(e) => {
+                if verbose {
+                    eprintln!("{}: {} not read: {e:#}", f.job, f.path);
+                } else if !entry.1 {
+                    warn!(job = %f.job, path = %f.path, "file of targets refused, the previous one stays: {e:#}");
+                }
+                entry.1 = true;
+            }
+        }
+        for t in &entry.0 {
+            out.push(Read {
+                key: format!("file {j} {}", t.url),
+                job: f.job.clone(),
+                url: t.url.clone(),
+                list,
+                labels: t.labels.clone(),
+                token: f.token.clone(),
+                from_file: true,
+            });
+        }
+    }
+    out
+}
+
+/// Reads every target once, applies its list, and adds `job`, `instance` and `up`, then
+/// the agent's own series.
 async fn read_all(
     cfg: &Config,
     lists: &[AllowList],
+    reads: &[Read],
     client: &reqwest::Client,
     verbose: bool,
-    answered: &mut [bool],
+    state: &mut State,
 ) -> Vec<TimeSeries> {
     let ts = now_ms();
     let timeout = cfg.interval.min(Duration::from_secs(10));
-    let reads = cfg.targets.iter().map(|t| {
+    let texts = futures_join(reads.iter().map(|r| {
         let client = client.clone();
-        let url = t.url.clone();
-        async move { fetch::fetch(&client, &url, timeout).await }
-    });
-    let texts = futures_join(reads).await;
+        let (url, token) = (r.url.clone(), r.token.clone());
+        async move { fetch::fetch(&client, &url, token.as_deref(), timeout).await }
+    }))
+    .await;
     let mut out = Vec::new();
-    for (i, ((t, list), text)) in cfg.targets.iter().zip(lists).zip(texts).enumerate() {
-        let base = [
+    let mut answered = HashMap::new();
+    for (r, text) in reads.iter().zip(texts) {
+        let was = state.answered.get(&r.key).copied().unwrap_or(true);
+        let mut base = vec![
             ("instance".to_string(), cfg.instance.clone()),
-            ("job".to_string(), t.job.clone()),
+            ("job".to_string(), r.job.clone()),
         ];
-        let up = match text {
+        base.extend(r.labels.iter().cloned());
+        match text {
             Ok(text) => {
                 let (samples, bad) = expo::parse(&text);
-                let (kept, outcome) = list.apply(samples);
+                let (kept, outcome) = lists[r.list].apply(samples);
                 if verbose {
                     eprintln!(
                         "{}: {} series read, {} kept, {} not in the list, {} refused \
                          (address or key), {} lines not read",
-                        t.job,
+                        r.job,
                         outcome.read,
                         kept.len(),
                         outcome.not_listed,
@@ -177,31 +269,44 @@ async fn read_all(
                     labels.extend(base.iter().cloned());
                     out.push(remote::series(&s.name, &labels, s.value, ts));
                 }
-                if !verbose && !answered[i] {
-                    info!(job = %t.job, "read");
+                if !verbose && !was && !r.from_file {
+                    info!(job = %r.job, "read");
                 }
-                answered[i] = true;
-                1.0
+                answered.insert(r.key.clone(), true);
+                out.push(remote::series("up", &base, 1.0, ts));
             }
             Err(e) => {
                 if verbose {
-                    eprintln!("{}: not read: {e:#}", t.job);
-                } else if answered[i] {
-                    warn!(job = %t.job, "not read: {e:#}");
+                    eprintln!("{}: not read: {e:#}", r.job);
+                } else if was && !r.from_file {
+                    warn!(job = %r.job, "not read: {e:#}");
                 }
-                answered[i] = false;
-                0.0
+                answered.insert(r.key.clone(), false);
+                if !r.from_file {
+                    out.push(remote::series("up", &base, 0.0, ts));
+                }
             }
-        };
-        out.push(remote::series("up", &base, up, ts));
+        }
     }
+    // Targets that are gone are forgotten.
+    state.answered = answered;
+    let me = [("instance".to_string(), cfg.instance.clone())];
     out.push(remote::series(
         "nodus_metrics_agent_build_info",
-        &[
-            ("instance".into(), cfg.instance.clone()),
-            ("version".into(), VERSION.into()),
-        ],
+        &[me[0].clone(), ("version".into(), VERSION.into())],
         1.0,
+        ts,
+    ));
+    out.push(remote::series(
+        "nodus_metrics_agent_targets",
+        &me,
+        reads.len() as f64,
+        ts,
+    ));
+    out.push(remote::series(
+        "nodus_metrics_agent_last_send_seconds",
+        &me,
+        state.last_send,
         ts,
     ));
     out
@@ -230,20 +335,21 @@ async fn run(path: String) -> Result<()> {
     let (mut cfg, mut lists) = Config::load(&path)?;
     let mut stamp = modified(&path);
     let token = std::env::var("NODUS_METRICS_TOKEN").unwrap_or_default();
-    if token.is_empty() {
-        warn!("NODUS_METRICS_TOKEN is empty: the receiver will probably refuse");
+    if token.trim().is_empty() {
+        bail!("NODUS_METRICS_TOKEN is empty: give the token of this server (see the guide)");
     }
+    let token = token.trim().to_string();
     let scraper = scrape_client()?;
     let mut sender = send_client(&cfg)?;
     let mut waiting: VecDeque<(Instant, Vec<TimeSeries>)> = VecDeque::new();
     let mut tick = tokio::time::interval(cfg.interval);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut failing = false;
-    // A target is said "not read" once, then again only after it answered.
-    let mut answered = vec![true; cfg.targets.len()];
+    let mut state = State::default();
     info!(
         instance = %cfg.instance,
         targets = cfg.targets.len(),
+        target_files = cfg.target_files.len(),
         "nodus-metrics-agent {VERSION} started"
     );
     loop {
@@ -265,14 +371,15 @@ async fn run(path: String) -> Result<()> {
                         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
                         tick.tick().await;
                     }
-                    answered = vec![true; c.targets.len()];
+                    state.files.clear();
                     (sender, cfg, lists) = (s, c, l);
                     info!(instance = %cfg.instance, targets = cfg.targets.len(), "settings applied");
                 }
                 Err(e) => warn!("settings file refused, the previous settings stay: {e:#}"),
             }
         }
-        let batch = read_all(&cfg, &lists, &scraper, false, &mut answered).await;
+        let reads = resolve(&cfg, &lists, &mut state, false);
+        let batch = read_all(&cfg, &lists, &reads, &scraper, false, &mut state).await;
         waiting.push_back((Instant::now(), batch));
         while waiting
             .front()
@@ -293,6 +400,7 @@ async fn run(path: String) -> Result<()> {
             match send(&sender, &cfg, &token, series).await {
                 Ok(()) => {
                     waiting.drain(..taken);
+                    state.last_send = now_ms() as f64 / 1000.0;
                     if failing {
                         info!("receiver answers again");
                         failing = false;
@@ -326,11 +434,12 @@ async fn send(
         .header("Content-Encoding", "snappy")
         .header("X-Prometheus-Remote-Write-Version", "0.1.0")
         .body(remote::encode(series));
-    if !token.is_empty() {
-        req = req.bearer_auth(token);
-    }
+    req = req.bearer_auth(token);
     let resp = req.send().await?;
     let status = resp.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
+        bail!("HTTP {status}: the receiver refuses the token NODUS_METRICS_TOKEN");
+    }
     if !status.is_success() {
         bail!("HTTP {status}");
     }

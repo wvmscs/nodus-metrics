@@ -8,19 +8,23 @@ use anyhow::{bail, Context, Result};
 
 const ACCEPT: &str = "application/openmetrics-text;version=1.0.0,text/plain;version=0.0.4;q=0.5";
 
-/// Reads the text of `url`.
-pub async fn fetch(client: &reqwest::Client, url: &str, timeout: Duration) -> Result<String> {
+/// Reads the text of `url`, with a bearer token when one is given.
+pub async fn fetch(
+    client: &reqwest::Client,
+    url: &str,
+    token: Option<&str>,
+    timeout: Duration,
+) -> Result<String> {
     if let Some(path) = url.strip_prefix("unix:") {
-        return tokio::time::timeout(timeout, fetch_unix(path))
+        return tokio::time::timeout(timeout, fetch_unix(path, token))
             .await
             .context("time limit")?;
     }
-    let resp = client
-        .get(url)
-        .header("Accept", ACCEPT)
-        .timeout(timeout)
-        .send()
-        .await?;
+    let mut req = client.get(url).header("Accept", ACCEPT).timeout(timeout);
+    if let Some(t) = token {
+        req = req.bearer_auth(t);
+    }
+    let resp = req.send().await?;
     if !resp.status().is_success() {
         bail!("HTTP {}", resp.status());
     }
@@ -28,7 +32,7 @@ pub async fn fetch(client: &reqwest::Client, url: &str, timeout: Duration) -> Re
 }
 
 #[cfg(unix)]
-async fn fetch_unix(path: &str) -> Result<String> {
+async fn fetch_unix(path: &str, token: Option<&str>) -> Result<String> {
     use http_body_util::{BodyExt, Empty};
     use hyper::body::Bytes;
     use hyper_util::rt::TokioIo;
@@ -38,10 +42,13 @@ async fn fetch_unix(path: &str) -> Result<String> {
         .with_context(|| format!("connect {path}"))?;
     let (mut sender, conn) = hyper::client::conn::http1::handshake(TokioIo::new(stream)).await?;
     tokio::spawn(conn);
-    let req = hyper::Request::get("/metrics")
+    let mut req = hyper::Request::get("/metrics")
         .header("Host", "localhost")
-        .header("Accept", ACCEPT)
-        .body(Empty::<Bytes>::new())?;
+        .header("Accept", ACCEPT);
+    if let Some(t) = token {
+        req = req.header("Authorization", format!("Bearer {t}"));
+    }
+    let req = req.body(Empty::<Bytes>::new())?;
     let resp = sender.send_request(req).await?;
     if !resp.status().is_success() {
         bail!("HTTP {}", resp.status());
@@ -51,6 +58,6 @@ async fn fetch_unix(path: &str) -> Result<String> {
 }
 
 #[cfg(not(unix))]
-async fn fetch_unix(_path: &str) -> Result<String> {
+async fn fetch_unix(_path: &str, _token: Option<&str>) -> Result<String> {
     bail!("unix: targets exist only on Linux and macOS")
 }

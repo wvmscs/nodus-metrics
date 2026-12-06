@@ -98,6 +98,9 @@ def private():
     b.stat("Agents sending", "count(lag(nodus_metrics_agent_build_info[1d]) < 120)", w=6)
     b.stat("Targets not read", "count(up == 0) or vector(0)", w=6,
            thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}])
+    b.table("Agents: seconds since the last reading received",
+            "time() - max by (exploitant, instance) (tlast_over_time(nodus_metrics_agent_build_info[1d]))",
+            h=6, columns={"Value": "seconds"})
     b.stat("Probes failing", "count(probe_success == 0) or vector(0)", w=6,
            thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}])
     b.stat("Alerts firing", 'count(ALERTS{alertstate="firing"}) or vector(0)', w=6,
@@ -159,7 +162,23 @@ def private():
             h=6, columns={"Value": "uptime (s)"})
     boards.append(b)
 
-    b = Board("nm-demo", "Public demonstration")
+    # The demonstration: the hub, and the B2 node of each visit (job demo-instance, one
+    # label `session` per visit, drawn at random by the hub).
+    v = 'job="demo-instance", session=~"$session"'
+    b = Board("nm-demo", "Public demonstration",
+              [("session", 'label_values(up{job="demo-instance"}, session)')])
+    b.stat("Visits in the period", 'count(count by (session) (count_over_time(up{job="demo-instance"}[$__range]))) or vector(0)', w=6)
+    b.stat("Running instances", "sum(jupyterhub_running_servers) or vector(0)", w=6)
+    b.stat("Starts refused or failed (period)", 'sum(increase(jupyterhub_server_spawn_duration_seconds_count{status!="success"}[$__range])) or vector(0)', w=6,
+           thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}])
+    b.table("Readings by visit (one every 15 s)", f"count_over_time(up{{{v}}}[$__range])",
+            h=8, columns={"Value": "readings"})
+    b.row("Path of the visits")
+    b.graph("Peers seen, by visit", [(f"max by (session) (b2_peers{{{v}}})", "{{session}}")])
+    b.graph("Relays reachable, by visit", [(f'sum by (session) (b2_relays{{state="connected", {v}}})', "{{session}}")])
+    b.graph("Packets / min, by visit and event", [(f"sum by (session, event) (increase(b2_mesh_packets_total{{{v}}}[1m]))", "{{session}} {{event}}")])
+    b.graph("Events confirmed by the relays / min, by visit", [(f"sum by (session) (increase(b2_relay_events_confirmed_total{{{v}}}[1m]))", "{{session}}")])
+    b.row("Hub")
     b.graph("Running instances", [("sum(jupyterhub_running_servers)", "instances")])
     b.graph("Active users, by period", [("max by (period) (jupyterhub_active_users)", "{{period}}")])
     b.graph("Start time, 95th percentile", [("histogram_quantile(0.95, sum by (le) (rate(jupyterhub_server_spawn_duration_seconds_bucket[1h])))", "start")], "s")

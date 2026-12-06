@@ -91,6 +91,11 @@ impl AllowList {
         })
     }
 
+    /// Whether a label value looks like an address or a key (rule 3).
+    pub fn is_personal(&self, value: &str) -> bool {
+        self.personal.is_match(value)
+    }
+
     /// The names of the listed metrics, sorted.
     pub fn names(&self) -> Vec<&str> {
         let mut v: Vec<&str> = self.metrics.keys().map(String::as_str).collect();
@@ -169,7 +174,7 @@ pub fn receiver_relabel() -> Result<String> {
     );
     // REUSE-IgnoreEnd
     out.push_str(&names.join("|"));
-    out.push_str(")(_total|_bucket|_sum|_count|_info)?|up|nodus_metrics_agent_build_info\"\n");
+    out.push_str(")(_total|_bucket|_sum|_count|_info)?|up|nodus_metrics_agent_build_info|nodus_metrics_agent_last_send_seconds|nodus_metrics_agent_targets\"\n");
     Ok(out)
 }
 

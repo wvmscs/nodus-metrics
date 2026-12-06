@@ -9,6 +9,7 @@ use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 
 use nodus_metrics_agent::filter::AllowList;
+use nodus_metrics_agent::targets;
 
 /// The settings file.
 #[derive(Debug, Deserialize)]
@@ -26,8 +27,11 @@ pub struct Config {
     /// Where the readings go.
     pub send: Send,
     /// What the agent reads.
-    #[serde(rename = "target")]
+    #[serde(default, rename = "target")]
     pub targets: Vec<Target>,
+    /// Files of targets that another program writes (format `file_sd` of Prometheus).
+    #[serde(default, rename = "target_file")]
+    pub target_files: Vec<TargetFile>,
 }
 
 /// Where the readings go.
@@ -56,6 +60,39 @@ pub struct Target {
     /// `b2-usage`)
     /// or the path of a TOML file.
     pub list: String,
+    /// The name of an environment variable that holds a token for reading this target
+    /// (`Authorization: Bearer`). The token itself is never in this file.
+    #[serde(default)]
+    pub token_env: Option<String>,
+    /// The token, read from `token_env` when the settings are loaded.
+    #[serde(skip)]
+    pub token: Option<String>,
+}
+
+/// A file of targets that another program writes and changes, for example the hub of the
+/// demonstration, which adds each instance before it starts and removes it after it stops.
+/// Format `file_sd` of Prometheus: a JSON list of `{"targets": ["host:port"], "labels":
+/// {…}}`. Each target is read at `http://host:port/metrics`. The address never leaves the
+/// server.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TargetFile {
+    /// The label `job` of these targets.
+    pub job: String,
+    /// The path of the file. A missing file means no target.
+    pub path: String,
+    /// The closed list of these targets (as for `[[target]]`).
+    pub list: String,
+    /// The labels of the file that leave with the series (for example `session`). Any
+    /// other label of the file stays on the server.
+    #[serde(default)]
+    pub labels: Vec<String>,
+    /// As for `[[target]]`.
+    #[serde(default)]
+    pub token_env: Option<String>,
+    /// As for `[[target]]`.
+    #[serde(skip)]
+    pub token: Option<String>,
 }
 
 fn default_interval() -> Duration {
@@ -68,22 +105,48 @@ fn default_timeout() -> Duration {
     Duration::from_secs(20)
 }
 
+/// Reads the token named by `token_env`. A named variable that is empty or absent is an
+/// error: the agent does not start without the token it was told to use.
+fn token(job: &str, token_env: &Option<String>) -> Result<Option<String>> {
+    let Some(var) = token_env else {
+        return Ok(None);
+    };
+    match std::env::var(var) {
+        Ok(t) if !t.trim().is_empty() => Ok(Some(t.trim().to_string())),
+        _ => bail!("target {job}: the environment variable {var} (token_env) is empty"),
+    }
+}
+
+/// A label name that may come from a file of targets.
+fn check_label(job: &str, name: &str) -> Result<()> {
+    let valid = name
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if !valid || name.starts_with("__") || ["instance", "job"].contains(&name) {
+        bail!("target_file {job}: label {name:?} cannot leave (reserved or not a label name)");
+    }
+    Ok(())
+}
+
 impl Config {
-    /// Reads and checks the settings file. Returns the settings and one list per target.
+    /// Reads and checks the settings file. Returns the settings and one list per target,
+    /// the `[[target]]` first, then the `[[target_file]]`.
     pub fn load(path: &str) -> Result<(Self, Vec<AllowList>)> {
         let text = std::fs::read_to_string(path).with_context(|| format!("read {path}"))?;
-        let cfg: Config = toml::from_str(&text).with_context(|| format!("read {path}"))?;
+        let mut cfg: Config = toml::from_str(&text).with_context(|| format!("read {path}"))?;
         if cfg.instance.trim().is_empty() {
             bail!("instance: give the name of this server");
         }
-        if cfg.targets.is_empty() {
-            bail!("give at least one [[target]]");
+        if cfg.targets.is_empty() && cfg.target_files.is_empty() {
+            bail!("give at least one [[target]] or [[target_file]]");
         }
         if cfg.interval < Duration::from_secs(5) {
             bail!("interval: 5 s at least");
         }
         let mut lists = Vec::new();
-        for t in &cfg.targets {
+        for t in &mut cfg.targets {
             if !(t.url.starts_with("http://")
                 || t.url.starts_with("https://")
                 || t.url.starts_with("unix:"))
@@ -93,7 +156,21 @@ impl Config {
                     t.job
                 );
             }
+            t.token = token(&t.job, &t.token_env)?;
             lists.push(AllowList::load(&t.list)?);
+        }
+        for f in &mut cfg.target_files {
+            for l in &f.labels {
+                check_label(&f.job, l)?;
+            }
+            f.token = token(&f.job, &f.token_env)?;
+            let list = AllowList::load(&f.list)?;
+            // A file that exists must be readable now; a missing one means no target yet.
+            if let Ok(text) = std::fs::read_to_string(&f.path) {
+                targets::parse(&text, &f.labels, &list)
+                    .with_context(|| format!("target_file {}: {}", f.job, f.path))?;
+            }
+            lists.push(list);
         }
         Ok((cfg, lists))
     }
@@ -110,5 +187,51 @@ mod tests {
         let (cfg, lists) = Config::load(dir.to_str().unwrap()).unwrap();
         assert_eq!(cfg.targets.len(), lists.len());
         assert_eq!(cfg.interval, Duration::from_secs(30));
+    }
+
+    fn load_text(name: &str, text: &str) -> Result<(Config, Vec<AllowList>)> {
+        let path = std::env::temp_dir().join(name);
+        std::fs::write(&path, text).unwrap();
+        Config::load(path.to_str().unwrap())
+    }
+
+    const HEAD: &str =
+        "instance = \"demo\"\n[send]\nurl = \"https://m.example.org/api/v1/write\"\n";
+
+    #[test]
+    fn refuses_an_empty_token() {
+        let text = format!(
+            "{HEAD}[[target]]\njob = \"hub\"\nurl = \"http://hub:8081/hub/metrics\"\n\
+             list = \"jupyterhub\"\ntoken_env = \"NM_TEST_TOKEN_NEVER_SET\"\n"
+        );
+        let e = load_text("nm-agent-token.toml", &text).unwrap_err();
+        assert!(
+            format!("{e:#}").contains("NM_TEST_TOKEN_NEVER_SET"),
+            "{e:#}"
+        );
+    }
+
+    #[test]
+    fn refuses_reserved_labels_and_a_broken_file() {
+        let text = format!(
+            "{HEAD}[[target_file]]\njob = \"demo-instance\"\npath = \"/nonexistent/x.json\"\n\
+             list = \"b2\"\nlabels = [\"instance\"]\n"
+        );
+        assert!(load_text("nm-agent-reserved.toml", &text).is_err());
+        let file = std::env::temp_dir().join("nm-agent-broken.json");
+        std::fs::write(&file, "[{\"targets\": ").unwrap();
+        let text = format!(
+            "{HEAD}[[target_file]]\njob = \"demo-instance\"\npath = {:?}\nlist = \"b2\"\n",
+            file.to_str().unwrap()
+        );
+        let e = load_text("nm-agent-broken.toml", &text).unwrap_err();
+        assert!(format!("{e:#}").contains("target_file"), "{e:#}");
+        // A missing file is no target yet: the agent starts.
+        let text = format!(
+            "{HEAD}[[target_file]]\njob = \"demo-instance\"\npath = \"/nonexistent/x.json\"\n\
+             list = \"b2\"\nlabels = [\"session\"]\n"
+        );
+        let (cfg, lists) = load_text("nm-agent-missing.toml", &text).unwrap();
+        assert_eq!((cfg.target_files.len(), lists.len()), (1, 1));
     }
 }

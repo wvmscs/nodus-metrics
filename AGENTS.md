@@ -40,5 +40,6 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python3 tools/dashboards.py --check
+tools/rules-test.sh            # the alerts, with vmalert-tool; needs no supervision
 reuse lint
 ```

@@ -2,7 +2,7 @@
 SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
-<!-- translation of en: 3c9897749742 -->
+<!-- translation of en: 1e0755314017 -->
 
 # nodus-metrics-agent - envoie les métriques d'un serveur à la supervision de NodusRetis
 
@@ -39,10 +39,16 @@ port et n'écrit rien sur le disque.
 - `[[target]] job`: Le nom d'un point à lire.
 - `[[target]] url`: Son adresse : `http://…`, `https://…` ou `unix:/chemin`.
 - `[[target]] list`: Sa liste : un nom intégré, ou le chemin d'une liste TOML.
+- `[[target]] token_env`: Le nom d'une variable d'environnement qui contient un jeton pour lire ce point. Facultatif.
+- `[[target_file]] job`: Le nom des cibles d'un fichier qu'un autre programme écrit.
+- `[[target_file]] path`: Le fichier, au format `file_sd` de Prometheus. Relu à chaque lecture. Absent : aucune cible.
+- `[[target_file]] list`: La liste de ces cibles.
+- `[[target_file]] labels`: Les étiquettes du fichier qui partent, par exemple `session`. L'adresse d'une cible ne part jamais.
+- `[[target_file]] token_env`: Comme pour `[[target]]`.
 
 ## ENVIRONNEMENT
 
-- `NODUS_METRICS_TOKEN`: Le jeton de ce serveur. Jamais dans le fichier de réglages.
+- `NODUS_METRICS_TOKEN`: Le jeton de ce serveur. Jamais dans le fichier de réglages. `run` s'arrête s'il est vide.
 - `NODUS_METRICS_CONFIG`: Le fichier de réglages, quand `--config` n'est pas donné.
 - `NODUS_METRICS_LOG`: Niveau du journal. `info` par défaut.
 

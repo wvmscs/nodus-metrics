@@ -121,6 +121,50 @@
       }
     },
     {
+      "type": "table",
+      "title": "Agents: seconds since the last reading received",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics"
+          },
+          "expr": "time() - max by (exploitant, instance) (tlast_over_time(nodus_metrics_agent_build_info[1d]))",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true
+            },
+            "renameByName": {
+              "Value": "seconds"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
       "type": "stat",
       "title": "Probes failing",
       "datasource": {
@@ -128,8 +172,8 @@
         "uid": "victoriametrics"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
+        "x": 0,
+        "y": 12,
         "w": 6,
         "h": 4
       },
@@ -182,8 +226,8 @@
         "uid": "victoriametrics"
       },
       "gridPos": {
-        "x": 18,
-        "y": 0,
+        "x": 6,
+        "y": 12,
         "w": 6,
         "h": 4
       },
@@ -237,7 +281,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 20,
         "w": 24,
         "h": 8
       },
@@ -281,7 +325,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 28,
         "w": 24,
         "h": 6
       },
@@ -325,7 +369,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 34,
         "w": 24,
         "h": 6
       },
@@ -369,7 +413,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 40,
         "w": 24,
         "h": 6
       },

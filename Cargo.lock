@@ -1184,6 +1184,7 @@ dependencies = [
  "regex",
  "reqwest",
  "serde",
+ "serde_json",
  "snap",
  "tokio",
  "toml",
