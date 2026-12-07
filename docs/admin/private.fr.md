@@ -71,3 +71,15 @@ Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGH
 - `alertmanager.yml` : `docker compose kill -s HUP alertmanager`.
 - `vmagent/receive-relabel.yml` : `docker compose kill -s HUP receiver`.
 - Mise à jour : `docker compose pull && docker compose up -d`.
+
+## Disque
+
+- La base (`data/victoriametrics`) grandit avec le nombre de séries et `NM_RETENTION`
+  (`.env`, `90d` par défaut) : une rétention plus courte prend moins de disque.
+- Gardez au moins 20 % de son disque libre (conseil de VictoriaMetrics). Sous 100 Mo
+  libres, la base passe en lecture seule ; ensuite elle peut s'arrêter. Les alertes
+  `StorageDiskFillsUp` (plein sous 24 h au rythme actuel, quelle que soit la cause) et
+  `StorageDiskBelow20Percent` préviennent avant.
+- Tant que la base ne répond pas, la réception garde les lectures sur disque, jusqu'à
+  1 Go (`data/receiver`), et les envoie ensuite : les agents ne voient aucune erreur.
+- `docker compose ps` montre la base `unhealthy` quand elle ne répond pas.

@@ -49,4 +49,5 @@ Version anglaise de référence : [`guide.md`](guide.md).
    (`loginctl enable-linger`, par l'administrateur du système).
 
 Résultat attendu : `show` affiche les séries qui partent ; le journal dit `started`, sans
-`not read` ni `sending failed`.
+`not read` ni `sending failed`. La réception garde les lectures quand la base de la
+supervision ne répond pas : un tel arrêt se voit dans la supervision, pas ici.

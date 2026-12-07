@@ -48,4 +48,5 @@ French version: [`guide.fr.md`](guide.fr.md).
    lingering is on for that account (`loginctl enable-linger`, by the system administrator).
 
 Expected result: `show` prints the series that leave; the log says `started`, with no
-`not read` and no `sending failed`.
+`not read` and no `sending failed`. The receiver keeps the readings while the storage of the
+supervision does not answer: such a stop is seen by the supervision, not here.

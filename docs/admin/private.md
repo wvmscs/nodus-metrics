@@ -71,3 +71,15 @@ The change applies at once, without a restart (the script sends SIGHUP to vmauth
 - `alertmanager.yml`: `docker compose kill -s HUP alertmanager`.
 - `vmagent/receive-relabel.yml`: `docker compose kill -s HUP receiver`.
 - Update: `docker compose pull && docker compose up -d`.
+
+## Disk
+
+- The storage (`data/victoriametrics`) grows with the number of series and
+  `NM_RETENTION` (`.env`, default `90d`): a shorter retention takes less disk.
+- Keep at least 20 % of its disk free (advice of VictoriaMetrics). Under 100 MB free,
+  the storage turns read-only; then it can stop. The alerts `StorageDiskFillsUp` (full
+  within 24 h at the present pace, whatever fills the disk) and
+  `StorageDiskBelow20Percent` warn before.
+- While the storage does not answer, the receiver keeps the readings on disk, up to
+  1 GB (`data/receiver`), and sends them later: the agents see no error.
+- `docker compose ps` shows the storage `unhealthy` when it does not answer.

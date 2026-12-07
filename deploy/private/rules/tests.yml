@@ -55,3 +55,53 @@ tests:
               job: relay
             exp_annotations:
               summary: "relay on relay001 does not answer its agent"
+
+  # The disk of the storage: 100 GB, limit 100 MB. Falls fast (2 GB per hour from 30 GB):
+  # full within 24 h; stable and low (10 GB): under 20 %; stable and high (60 GB): nothing.
+  - interval: 1m
+    input_series:
+      - series: 'vm_free_disk_space_bytes{path="/storage", job="fast"}'
+        values: "30000000000-33333333x480"
+      - series: 'vm_free_disk_space_limit_bytes{path="/storage", job="fast"}'
+        values: "100000000x480"
+      - series: 'vm_total_disk_space_bytes{path="/storage", job="fast"}'
+        values: "100000000000x480"
+      - series: 'vm_free_disk_space_bytes{path="/storage", job="low"}'
+        values: "10000000000x480"
+      - series: 'vm_free_disk_space_limit_bytes{path="/storage", job="low"}'
+        values: "100000000x480"
+      - series: 'vm_total_disk_space_bytes{path="/storage", job="low"}'
+        values: "100000000000x480"
+      - series: 'vm_free_disk_space_bytes{path="/storage", job="high"}'
+        values: "60000000000x480"
+      - series: 'vm_free_disk_space_limit_bytes{path="/storage", job="high"}'
+        values: "100000000x480"
+      - series: 'vm_total_disk_space_bytes{path="/storage", job="high"}'
+        values: "100000000000x480"
+    alert_rule_test:
+      - eval_time: 7h
+        groupname: supervision
+        alertname: StorageDiskFillsUp
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              path: /storage
+              job: fast
+            exp_annotations:
+              summary: "Disk of the supervision storage (/storage) full within 24 h at this pace"
+      - eval_time: 7h
+        groupname: supervision
+        alertname: StorageDiskBelow20Percent
+        exp_alerts:
+          - exp_labels:
+              severity: minor
+              path: /storage
+              job: fast
+            exp_annotations:
+              summary: "Disk of the supervision storage (/storage): less than 20 % free"
+          - exp_labels:
+              severity: minor
+              path: /storage
+              job: low
+            exp_annotations:
+              summary: "Disk of the supervision storage (/storage): less than 20 % free"
