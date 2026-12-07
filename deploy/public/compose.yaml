@@ -20,11 +20,15 @@
 # Where each service listens is the administrator's choice: NM_RECEIVER_PORTS,
 # NM_GRAFANA_PORTS, NM_OPENDATA_PORTS ("[address:]port:container port"). The HTTPS proxy
 # is on another machine.
+# -enableTCP6 on every VictoriaMetrics service: « Whether to enable IPv6 for listening and
+# dialing. By default, only IPv4 TCP and UDP are used » (lib/netutil/tcplistener.go,
+# line 16, v1.157.0). IPv6 then IPv4, as every listening of NodusRetis.
 services:
   victoriametrics:
     image: "victoriametrics/victoria-metrics:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -storageDataPath=/storage
       - -retentionPeriod=${NM_RETENTION:-100y}
       - -httpListenAddr=:8428
@@ -42,6 +46,7 @@ services:
     image: "victoriametrics/vmauth:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -auth.config=/etc/nm/vmauth/auth.yml
       - -httpListenAddr=:8427
       - -configCheckInterval=30s

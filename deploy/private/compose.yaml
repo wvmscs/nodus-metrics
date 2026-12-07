@@ -28,21 +28,23 @@
 # A change applies without a restart: vmauth, vmagent (scrape.yml, probes/) and vmalert
 # read their files again every 30 s; after a change of alertmanager.yml or of
 # receive-relabel.yml: docker compose kill -s HUP alertmanager (or receiver).
+# -enableTCP6 on every VictoriaMetrics service: « Whether to enable IPv6 for listening and
+# dialing. By default, only IPv4 TCP and UDP are used » (lib/netutil/tcplistener.go,
+# line 16, v1.157.0). IPv6 then IPv4, as every listening of NodusRetis.
 services:
   victoriametrics:
     image: "victoriametrics/victoria-metrics:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -storageDataPath=/storage
       - -retentionPeriod=${NM_RETENTION:-90d}
       - -httpListenAddr=:8428
       - -selfScrapeInterval=30s
     # Docker marks the storage unhealthy when /health does not answer OK
     # (lib/httpserver/httpserver.go, line 438, v1.157.0): `docker compose ps` shows it.
-    # 127.0.0.1, not localhost: -httpListenAddr=:8428 listens on IPv4 only, and localhost
-    # gave « Connection refused » in the container (2026-12-07).
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8428/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8428/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -59,6 +61,7 @@ services:
     image: "victoriametrics/vmauth:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -auth.config=/etc/nm/vmauth/auth.yml
       - -httpListenAddr=:8427
       - -configCheckInterval=30s
@@ -79,6 +82,7 @@ services:
     image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -httpListenAddr=:8429
       - -remoteWrite.url=http://victoriametrics:8428/api/v1/write
       - -remoteWrite.urlRelabelConfig=/etc/nm/vmagent/receive-relabel.yml
@@ -94,6 +98,7 @@ services:
     image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -httpListenAddr=:8429
       - -promscrape.config=/etc/nm/vmagent/scrape.yml
       - -promscrape.configCheckInterval=30s
@@ -118,6 +123,7 @@ services:
     image: "victoriametrics/vmalert:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -datasource.url=http://victoriametrics:8428
       - -remoteWrite.url=http://victoriametrics:8428
       - -remoteRead.url=http://victoriametrics:8428
@@ -173,6 +179,7 @@ services:
     image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
     restart: unless-stopped
     command:
+      - -enableTCP6
       - -envflag.enable
       - -httpListenAddr=:8429
       - -promscrape.config=/etc/nm/vmagent/publish.yml
