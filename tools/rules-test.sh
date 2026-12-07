@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Tests the alerts (deploy/private/rules/tests.yml) with vmalert-tool unittest, at the
+# Tests the alerts (tests/rules/alerts.test.yml) with vmalert-tool unittest, at the
 # version of VictoriaMetrics that the compose files use. Needs no supervision.
 #
 # vmalert-tool comes from VMALERT_TOOL when it is set, else from the release of
@@ -30,5 +30,7 @@ if [ -z "$tool" ]; then
         rm -f "$archive"
     fi
 fi
-cd "$root/deploy/private/rules"
-"$tool" unittest --files tests.yml
+# The tests stay out of deploy/private/rules/: vmalert reads every *.yml there and stops
+# on a file of tests (« unknown fields in config: rule_files, evaluation_interval, tests »).
+cd "$root/tests/rules"
+"$tool" unittest --files alerts.test.yml

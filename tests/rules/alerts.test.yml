@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Tests of the alerts, without a supervision: tools/rules-test.sh (vmalert-tool unittest,
-# file format of the vmalert-tool documentation).
+# Tests of the alerts (deploy/private/rules/alerts.yml), without a supervision:
+# tools/rules-test.sh (vmalert-tool unittest, file format of the vmalert-tool
+# documentation). Not in deploy/private/rules/: vmalert reads every *.yml there.
 rule_files:
-  - alerts.yml
+  - ../../deploy/private/rules/alerts.yml
 
 evaluation_interval: 1m
 
