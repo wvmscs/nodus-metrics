@@ -55,7 +55,7 @@ scripts/token.sh remove relay001
 scripts/token.sh list
 ```
 
-The change applies within 30 s, without a restart. The proxy forwards
+The change applies at once, without a restart (the script sends SIGHUP to vmauth). The proxy forwards
 `https://<receiver name>/api/v1/write` to `NM_RECEIVER_PORTS`.
 
 ## Collector of the B2 reports
