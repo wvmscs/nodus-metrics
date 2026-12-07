@@ -39,8 +39,10 @@ services:
       - -selfScrapeInterval=30s
     # Docker marks the storage unhealthy when /health does not answer OK
     # (lib/httpserver/httpserver.go, line 438, v1.157.0): `docker compose ps` shows it.
+    # 127.0.0.1, not localhost: -httpListenAddr=:8428 listens on IPv4 only, and localhost
+    # gave « Connection refused » in the container (2026-12-07).
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8428/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8428/health"]
       interval: 30s
       timeout: 5s
       retries: 3
