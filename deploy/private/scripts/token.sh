@@ -4,12 +4,18 @@
 #
 # Adds or removes a sender of the private supervision.
 #   scripts/token.sh add <operator> <nom|total>   prints the new token, once
-#   scripts/token.sh remove <operator>            the token stops working within 30 s
+#   scripts/token.sh remove <operator>            the token stops working at once
 #   scripts/token.sh list
 # <operator>: lower-case letters, digits and "-". Run it in the folder of compose.yaml.
 set -eu
-# vmauth reads vmauth/auth.yml again every 30 s: no restart. The file holds the tokens:
+# No restart: vmauth reads vmauth/auth.yml again (reload below). The file holds the tokens:
 # it stays on this machine, readable by its owner only.
+# vmauth reads its file again at once on SIGHUP (VictoriaMetrics docs, vmauth.md, « Config
+# reload »); without Docker at hand, it reads it within 30 s (-configCheckInterval).
+reload() {
+  docker compose kill -s HUP vmauth >/dev/null 2>&1 \
+    || echo "vmauth not reached: the change applies within 30 s" >&2
+}
 AUTH=vmauth/auth.yml
 [ -f "$AUTH" ] || printf 'users:\n' >"$AUTH"
 chmod 600 "$AUTH"
@@ -29,6 +35,7 @@ add)
       - src_paths: ["/api/v1/write"]
         url_prefix: "http://receiver:8429?extra_label=exploitant=$name&extra_label=publier=$shown"
 BLOCK
+  reload
   echo "$token"
   ;;
 remove)
@@ -38,6 +45,7 @@ remove)
     $0 == n { skip = 1; next }
     skip && /^  - name: / { skip = 0 }
     !skip { print }' "$AUTH" >"$tmp" && cat "$tmp" >"$AUTH" && rm -f "$tmp"
+  reload
   echo "removed: $name"
   ;;
 list)

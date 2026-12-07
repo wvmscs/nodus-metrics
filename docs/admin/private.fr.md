@@ -55,7 +55,7 @@ scripts/token.sh remove relay001
 scripts/token.sh list
 ```
 
-Le changement s'applique sous 30 s, sans redémarrage. Le proxy renvoie
+Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGHUP à vmauth). Le proxy renvoie
 `https://<nom de la réception>/api/v1/write` vers `NM_RECEIVER_PORTS`.
 
 ## Collecteur des rapports B2
@@ -70,4 +70,36 @@ Le changement s'applique sous 30 s, sans redémarrage. Le proxy renvoie
 - `vmauth/`, `vmagent/scrape.yml`, `probes/`, `rules/` : relus sous 30 s.
 - `alertmanager.yml` : `docker compose kill -s HUP alertmanager`.
 - `vmagent/receive-relabel.yml` : `docker compose kill -s HUP receiver`.
-- Mise à jour : `docker compose pull && docker compose up -d`.
+- Mise à jour, dans le dossier `supervision/` (les fichiers de la livraison sont réécrits ;
+  vos fichiers ne sont pas dans l'archive : `.env`, `vmauth/auth.yml`,
+  `alertmanager/alertmanager.yml`, `alertmanager/slack_webhook`, vos `probes/*.yml`) :
+
+  ```sh
+  rm -rf rules
+  curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+  docker compose pull && docker compose up -d
+  ```
+
+  `rules/` appartient à la livraison : il est remplacé en entier, car vmalert lit tous les
+  `rules/*.yml` et un fichier retiré de la livraison doit partir. Il n'y a pas de place
+  pour vos propres règles : une modification faite dans `rules/` est perdue à la mise à
+  jour suivante.
+
+## Disque
+
+- La base (`data/victoriametrics`) grandit avec le nombre de séries et `NM_RETENTION`
+  (`.env`, `90d` par défaut) : une rétention plus courte prend moins de disque.
+- Gardez au moins 20 % de son disque libre (conseil de VictoriaMetrics). Sous 100 Mo
+  libres, la base passe en lecture seule ; ensuite elle peut s'arrêter. Les alertes
+  `StorageDiskFillsUp` (plein sous 24 h au rythme actuel, quelle que soit la cause) et
+  `StorageDiskBelow20Percent` préviennent avant.
+- Tant que la base ne répond pas, la réception garde les lectures sur disque, jusqu'à
+  1 Go (`data/receiver`), et les envoie ensuite : les agents ne voient aucune erreur.
+- `docker compose ps` montre la base `unhealthy` quand elle ne répond pas.
+- Après un arrêt sur disque plein, la base peut rester arrêtée jusqu'à
+  `docker compose up -d`, même avec `restart: unless-stopped` : une relance qui échoue
+  tout de suite (disque toujours plein) n'est pas retentée. Documentation de Docker,
+  « Start containers automatically », Restart policy details : « A restart policy only
+  takes effect after a container starts successfully … up for at least 10 seconds ».
+  Libérez le disque, puis `docker compose up -d`. C'est pourquoi les alertes de disque
+  ci-dessus comptent.

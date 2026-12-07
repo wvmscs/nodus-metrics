@@ -28,7 +28,8 @@ scrape_configs:
     static_configs:
       - targets: [victoriametrics:8428, receiver:8429, vmagent:8429, vmalert:8880, alertmanager:9093]
         labels: {exploitant: nodusretis, publier: total}
+    # Kept: the series that the rules of the group « supervision » (rules/alerts.yml) read.
     metric_relabel_configs:
       - source_labels: [__name__]
-        regex: "(up|vm_app_version|vm_rows|vm_free_disk_space_bytes|vm_data_size_bytes|vmagent_remotewrite_.*|vmalert_alerts_firing|alertmanager_notifications_failed_total)"
+        regex: "(up|vm_app_version|vm_rows|vm_free_disk_space_bytes|vm_free_disk_space_limit_bytes|vm_total_disk_space_bytes|vm_data_size_bytes|vm_rows_added_to_storage_total|vm_deduplicated_samples_total|vm_new_timeseries_created_total|vmagent_remotewrite_.*|vmalert_alerts_firing|vmalert_config_last_reload_successful|alertmanager_notifications_failed_total)"
         action: keep

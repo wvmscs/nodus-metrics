@@ -18,5 +18,35 @@ French version: [`guide.fr.md`](guide.fr.md).
    The relay gives its metrics with `RELAY_METRICS_LISTEN` (or `metrics_listen`), Blossom
    with `BLOSSOM2_METRICS_LISTEN`.
 
+4. The binary as a user service (`systemd --user`, no root):
+
+   ```sh
+   mkdir -p ~/nodus-metrics-agent ~/.config/nodus-metrics ~/.config/systemd/user
+   # Unpack nodus-metrics-linux-<arch>.tar.gz (release, checked with SHA256SUMS) into
+   # ~/nodus-metrics-agent/<version>/, then:
+   ln -sfn ~/nodus-metrics-agent/<version> ~/nodus-metrics-agent/current
+   # The token, readable by you only:
+   ( umask 077; printf 'NODUS_METRICS_TOKEN=%s\n' '<token>' >~/.config/nodus-metrics/agent.env )
+   # Settings: ~/.config/nodus-metrics/agent.toml, from agent.example.toml.
+   ```
+
+   The unit: [`deploy/agent/nodus-metrics-agent.service`](../../deploy/agent/nodus-metrics-agent.service),
+   also in `deploy.tar.gz` of each release:
+
+   ```sh
+   cp nodus-metrics-agent.service ~/.config/systemd/user/
+   systemctl --user daemon-reload
+   systemctl --user enable --now nodus-metrics-agent
+   journalctl --user -u nodus-metrics-agent
+   ```
+
+   Wrong settings or an empty token: the agent stops with a message (exit status 1) and is not
+   started again until you correct them and run `systemctl --user restart
+   nodus-metrics-agent`. A change of `agent.toml` is applied at once, without a restart.
+   An update: unpack the new version, move `current`, `systemctl --user restart
+   nodus-metrics-agent`. Without an open session of the account, the service runs only when
+   lingering is on for that account (`loginctl enable-linger`, by the system administrator).
+
 Expected result: `show` prints the series that leave; the log says `started`, with no
-`not read` and no `sending failed`.
+`not read` and no `sending failed`. The receiver keeps the readings while the storage of the
+supervision does not answer: such a stop is seen by the supervision, not here.

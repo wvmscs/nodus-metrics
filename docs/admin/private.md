@@ -55,7 +55,7 @@ scripts/token.sh remove relay001
 scripts/token.sh list
 ```
 
-The change applies within 30 s, without a restart. The proxy forwards
+The change applies at once, without a restart (the script sends SIGHUP to vmauth). The proxy forwards
 `https://<receiver name>/api/v1/write` to `NM_RECEIVER_PORTS`.
 
 ## Collector of the B2 reports
@@ -70,4 +70,34 @@ The change applies within 30 s, without a restart. The proxy forwards
 - `vmauth/`, `vmagent/scrape.yml`, `probes/`, `rules/`: read again within 30 s.
 - `alertmanager.yml`: `docker compose kill -s HUP alertmanager`.
 - `vmagent/receive-relabel.yml`: `docker compose kill -s HUP receiver`.
-- Update: `docker compose pull && docker compose up -d`.
+- Update, in the folder `supervision/` (the files of the release are written again; your
+  files are not in the archive: `.env`, `vmauth/auth.yml`, `alertmanager/alertmanager.yml`,
+  `alertmanager/slack_webhook`, your `probes/*.yml`):
+
+  ```sh
+  rm -rf rules
+  curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+  docker compose pull && docker compose up -d
+  ```
+
+  `rules/` belongs to the release: it is replaced as a whole, because vmalert reads every
+  `rules/*.yml` and a file removed from the release must go. There is no place for rules of
+  your own: a change made in `rules/` is lost at the next update.
+
+## Disk
+
+- The storage (`data/victoriametrics`) grows with the number of series and
+  `NM_RETENTION` (`.env`, default `90d`): a shorter retention takes less disk.
+- Keep at least 20 % of its disk free (advice of VictoriaMetrics). Under 100 MB free,
+  the storage turns read-only; then it can stop. The alerts `StorageDiskFillsUp` (full
+  within 24 h at the present pace, whatever fills the disk) and
+  `StorageDiskBelow20Percent` warn before.
+- While the storage does not answer, the receiver keeps the readings on disk, up to
+  1 GB (`data/receiver`), and sends them later: the agents see no error.
+- `docker compose ps` shows the storage `unhealthy` when it does not answer.
+- After a stop on a full disk, the storage can stay stopped until `docker compose up -d`,
+  even with `restart: unless-stopped`: a restart that fails at once (disk still full) is
+  not tried again. Docker documentation, « Start containers automatically », Restart
+  policy details: « A restart policy only takes effect after a container starts
+  successfully … up for at least 10 seconds ». Free the disk, then `docker compose up -d`.
+  This is why the disk alerts above matter.

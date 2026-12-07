@@ -18,5 +18,36 @@ Version anglaise de référence : [`guide.md`](guide.md).
    Le relais donne ses métriques avec `RELAY_METRICS_LISTEN` (ou `metrics_listen`), Blossom
    avec `BLOSSOM2_METRICS_LISTEN`.
 
+4. Le binaire en service utilisateur (`systemd --user`, sans root) :
+
+   ```sh
+   mkdir -p ~/nodus-metrics-agent ~/.config/nodus-metrics ~/.config/systemd/user
+   # Décompressez nodus-metrics-linux-<arch>.tar.gz (release, vérifiée par SHA256SUMS)
+   # dans ~/nodus-metrics-agent/<version>/, puis :
+   ln -sfn ~/nodus-metrics-agent/<version> ~/nodus-metrics-agent/current
+   # Le jeton, lisible par vous seul :
+   ( umask 077; printf 'NODUS_METRICS_TOKEN=%s\n' '<jeton>' >~/.config/nodus-metrics/agent.env )
+   # Réglages : ~/.config/nodus-metrics/agent.toml, d'après agent.example.toml.
+   ```
+
+   L'unité : [`deploy/agent/nodus-metrics-agent.service`](../../deploy/agent/nodus-metrics-agent.service),
+   aussi dans `deploy.tar.gz` de chaque release :
+
+   ```sh
+   cp nodus-metrics-agent.service ~/.config/systemd/user/
+   systemctl --user daemon-reload
+   systemctl --user enable --now nodus-metrics-agent
+   journalctl --user -u nodus-metrics-agent
+   ```
+
+   Réglages faux ou jeton vide : l'agent s'arrête avec un message (code de sortie 1) et ne
+   redémarre pas avant que vous les corrigiez et lanciez `systemctl --user restart
+   nodus-metrics-agent`. Un changement de `agent.toml` s'applique tout de suite, sans
+   redémarrage. Mise à jour : décompressez la nouvelle version, déplacez `current`,
+   `systemctl --user restart nodus-metrics-agent`. Sans session ouverte du compte, le
+   service tourne seulement si la persistance (« linger ») est activée pour ce compte
+   (`loginctl enable-linger`, par l'administrateur du système).
+
 Résultat attendu : `show` affiche les séries qui partent ; le journal dit `started`, sans
-`not read` ni `sending failed`.
+`not read` ni `sending failed`. La réception garde les lectures quand la base de la
+supervision ne répond pas : un tel arrêt se voit dans la supervision, pas ici.

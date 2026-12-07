@@ -1,0 +1,131 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Tests of the alerts (deploy/private/rules/alerts.yml), without a supervision:
+# tools/rules-test.sh (vmalert-tool unittest, file format of the vmalert-tool
+# documentation). Not in deploy/private/rules/: vmalert reads every *.yml there.
+rule_files:
+  - ../../deploy/private/rules/alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # An agent that stops sending: its own series stop arriving.
+  - interval: 1m
+    input_series:
+      - series: 'nodus_metrics_agent_build_info{instance="demo", exploitant="nodusretis", version="0.1.0"}'
+        values: "1x10"
+    alert_rule_test:
+      - eval_time: 5m
+        groupname: agents
+        alertname: AgentSilent
+        exp_alerts: []
+      - eval_time: 20m
+        groupname: agents
+        alertname: AgentSilent
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: demo
+              exploitant: nodusretis
+              version: 0.1.0
+            exp_annotations:
+              summary: "No reading from demo (nodusretis) for 5 min"
+
+  # A fixed target that does not answer raises an alert. An instance of the demonstration
+  # sends `up` only when it answered: an instance that ends raises nothing.
+  - interval: 1m
+    input_series:
+      - series: 'up{instance="relay001", exploitant="nodusretis", job="relay"}'
+        values: "1 1 0x10"
+      - series: 'up{instance="demo", exploitant="nodusretis", job="demo-instance", session="7f3a09c1d2e4b5a6"}'
+        values: "1x5"
+    alert_rule_test:
+      - eval_time: 3m
+        groupname: agents
+        alertname: TargetNotRead
+        exp_alerts: []
+      - eval_time: 10m
+        groupname: agents
+        alertname: TargetNotRead
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: relay001
+              exploitant: nodusretis
+              job: relay
+            exp_annotations:
+              summary: "relay on relay001 does not answer its agent"
+
+  # The disk of the storage: 100 GB, limit 100 MB. Falls fast (2 GB per hour from 30 GB):
+  # full within 24 h; stable and low (10 GB): under 20 %; stable and high (60 GB): nothing.
+  - interval: 1m
+    input_series:
+      - series: 'vm_free_disk_space_bytes{path="/storage", job="fast"}'
+        values: "30000000000-33333333x480"
+      - series: 'vm_free_disk_space_limit_bytes{path="/storage", job="fast"}'
+        values: "100000000x480"
+      - series: 'vm_total_disk_space_bytes{path="/storage", job="fast"}'
+        values: "100000000000x480"
+      - series: 'vm_free_disk_space_bytes{path="/storage", job="low"}'
+        values: "10000000000x480"
+      - series: 'vm_free_disk_space_limit_bytes{path="/storage", job="low"}'
+        values: "100000000x480"
+      - series: 'vm_total_disk_space_bytes{path="/storage", job="low"}'
+        values: "100000000000x480"
+      - series: 'vm_free_disk_space_bytes{path="/storage", job="high"}'
+        values: "60000000000x480"
+      - series: 'vm_free_disk_space_limit_bytes{path="/storage", job="high"}'
+        values: "100000000x480"
+      - series: 'vm_total_disk_space_bytes{path="/storage", job="high"}'
+        values: "100000000000x480"
+    alert_rule_test:
+      - eval_time: 7h
+        groupname: supervision
+        alertname: StorageDiskFillsUp
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              path: /storage
+              job: fast
+            exp_annotations:
+              summary: "Disk of the supervision storage (/storage) full within 24 h at this pace"
+      - eval_time: 7h
+        groupname: supervision
+        alertname: StorageDiskBelow20Percent
+        exp_alerts:
+          - exp_labels:
+              severity: minor
+              path: /storage
+              job: fast
+            exp_annotations:
+              summary: "Disk of the supervision storage (/storage): less than 20 % free"
+          - exp_labels:
+              severity: minor
+              path: /storage
+              job: low
+            exp_annotations:
+              summary: "Disk of the supervision storage (/storage): less than 20 % free"
+
+  # vmalert cannot read its rules again: alert after 5 min; a good reading: nothing.
+  - interval: 1m
+    input_series:
+      - series: 'vmalert_config_last_reload_successful{instance="vmalert:8880", job="supervision"}'
+        values: "1x5 0x10"
+      - series: 'vmalert_config_last_reload_successful{instance="other:8880", job="supervision"}'
+        values: "1x15"
+    alert_rule_test:
+      - eval_time: 4m
+        groupname: supervision
+        alertname: VmalertRulesNotRead
+        exp_alerts: []
+      - eval_time: 12m
+        groupname: supervision
+        alertname: VmalertRulesNotRead
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: vmalert:8880
+              job: supervision
+            exp_annotations:
+              summary: "vmalert vmalert:8880 cannot read its rules again (see its log); it stops at its next start"

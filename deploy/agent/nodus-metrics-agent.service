@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The agent as a user service (systemd --user, no root). Copy this file to
+# ~/.config/systemd/user/ ; see docs/operators/guide.md, point 4.
+# Wrong settings or an empty token: the agent stops with exit status 1 and is not started
+# again (RestartPreventExitStatus). A crash: started again after 30 s.
+[Unit]
+Description=nodus-metrics-agent
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/nodus-metrics/agent.env
+ExecStart=%h/nodus-metrics-agent/current/nodus-metrics-agent run --config %h/.config/nodus-metrics/agent.toml
+Restart=on-failure
+RestartSec=30
+RestartPreventExitStatus=1
+
+[Install]
+WantedBy=default.target
