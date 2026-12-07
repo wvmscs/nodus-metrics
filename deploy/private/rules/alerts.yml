@@ -72,6 +72,16 @@ groups:
         labels: {severity: major}
         annotations:
           summary: "Supervision storage {{ $labels.instance }}: its data take more than 80 % of its disk"
+      # vmalert could not read its rules again: it keeps the previous ones and only says so
+      # by this series (docs/victoriametrics/vmalert.md, lines 1291-1295, v1.157.0); at its
+      # next start it stops. Expression of deployment/docker/rules/alerts-vmalert.yml,
+      # lines 11-18, v1.157.0, with « for » added.
+      - alert: VmalertRulesNotRead
+        expr: vmalert_config_last_reload_successful != 1
+        for: 5m
+        labels: {severity: major}
+        annotations:
+          summary: "vmalert {{ $labels.instance }} cannot read its rules again (see its log); it stops at its next start"
 
   - name: probes
     rules:

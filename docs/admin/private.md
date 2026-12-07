@@ -70,7 +70,19 @@ The change applies at once, without a restart (the script sends SIGHUP to vmauth
 - `vmauth/`, `vmagent/scrape.yml`, `probes/`, `rules/`: read again within 30 s.
 - `alertmanager.yml`: `docker compose kill -s HUP alertmanager`.
 - `vmagent/receive-relabel.yml`: `docker compose kill -s HUP receiver`.
-- Update: `docker compose pull && docker compose up -d`.
+- Update, in the folder `supervision/` (the files of the release are written again; your
+  files are not in the archive: `.env`, `vmauth/auth.yml`, `alertmanager/alertmanager.yml`,
+  `alertmanager/slack_webhook`, your `probes/*.yml`):
+
+  ```sh
+  rm -rf rules
+  curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+  docker compose pull && docker compose up -d
+  ```
+
+  `rules/` belongs to the release: it is replaced as a whole, because vmalert reads every
+  `rules/*.yml` and a file removed from the release must go. There is no place for rules of
+  your own: a change made in `rules/` is lost at the next update.
 
 ## Disk
 

@@ -106,3 +106,26 @@ tests:
               job: low
             exp_annotations:
               summary: "Disk of the supervision storage (/storage): less than 20 % free"
+
+  # vmalert cannot read its rules again: alert after 5 min; a good reading: nothing.
+  - interval: 1m
+    input_series:
+      - series: 'vmalert_config_last_reload_successful{instance="vmalert:8880", job="supervision"}'
+        values: "1x5 0x10"
+      - series: 'vmalert_config_last_reload_successful{instance="other:8880", job="supervision"}'
+        values: "1x15"
+    alert_rule_test:
+      - eval_time: 4m
+        groupname: supervision
+        alertname: VmalertRulesNotRead
+        exp_alerts: []
+      - eval_time: 12m
+        groupname: supervision
+        alertname: VmalertRulesNotRead
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: vmalert:8880
+              job: supervision
+            exp_annotations:
+              summary: "vmalert vmalert:8880 cannot read its rules again (see its log); it stops at its next start"

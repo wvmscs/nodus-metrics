@@ -70,7 +70,20 @@ Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGH
 - `vmauth/`, `vmagent/scrape.yml`, `probes/`, `rules/` : relus sous 30 s.
 - `alertmanager.yml` : `docker compose kill -s HUP alertmanager`.
 - `vmagent/receive-relabel.yml` : `docker compose kill -s HUP receiver`.
-- Mise à jour : `docker compose pull && docker compose up -d`.
+- Mise à jour, dans le dossier `supervision/` (les fichiers de la livraison sont réécrits ;
+  vos fichiers ne sont pas dans l'archive : `.env`, `vmauth/auth.yml`,
+  `alertmanager/alertmanager.yml`, `alertmanager/slack_webhook`, vos `probes/*.yml`) :
+
+  ```sh
+  rm -rf rules
+  curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+  docker compose pull && docker compose up -d
+  ```
+
+  `rules/` appartient à la livraison : il est remplacé en entier, car vmalert lit tous les
+  `rules/*.yml` et un fichier retiré de la livraison doit partir. Il n'y a pas de place
+  pour vos propres règles : une modification faite dans `rules/` est perdue à la mise à
+  jour suivante.
 
 ## Disque
 
