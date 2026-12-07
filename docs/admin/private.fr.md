@@ -83,3 +83,10 @@ Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGH
 - Tant que la base ne répond pas, la réception garde les lectures sur disque, jusqu'à
   1 Go (`data/receiver`), et les envoie ensuite : les agents ne voient aucune erreur.
 - `docker compose ps` montre la base `unhealthy` quand elle ne répond pas.
+- Après un arrêt sur disque plein, la base peut rester arrêtée jusqu'à
+  `docker compose up -d`, même avec `restart: unless-stopped` : une relance qui échoue
+  tout de suite (disque toujours plein) n'est pas retentée. Documentation de Docker,
+  « Start containers automatically », Restart policy details : « A restart policy only
+  takes effect after a container starts successfully … up for at least 10 seconds ».
+  Libérez le disque, puis `docker compose up -d`. C'est pourquoi les alertes de disque
+  ci-dessus comptent.

@@ -83,3 +83,9 @@ The change applies at once, without a restart (the script sends SIGHUP to vmauth
 - While the storage does not answer, the receiver keeps the readings on disk, up to
   1 GB (`data/receiver`), and sends them later: the agents see no error.
 - `docker compose ps` shows the storage `unhealthy` when it does not answer.
+- After a stop on a full disk, the storage can stay stopped until `docker compose up -d`,
+  even with `restart: unless-stopped`: a restart that fails at once (disk still full) is
+  not tried again. Docker documentation, « Start containers automatically », Restart
+  policy details: « A restart policy only takes effect after a container starts
+  successfully … up for at least 10 seconds ». Free the disk, then `docker compose up -d`.
+  This is why the disk alerts above matter.
