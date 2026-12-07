@@ -27,8 +27,21 @@ l'environnement : `NODUS_METRICS_TOKEN`. Niveau du journal : `NODUS_METRICS_LOG`
 - Les cibles du fichier de réglages, et seulement elles : un `[[target]]` par point, avec
   une adresse `http://…`, `https://…` ou `unix:/chemin`. L'agent ne cherche jamais de
   cible.
+- Les cibles qui vont et viennent (par exemple les instances de la démonstration, qui
+  vivent 5 minutes) : un `[[target_file]]` nomme un fichier qu'un autre programme écrit,
+  au format `file_sd` de Prometheus (`[{"targets": ["hôte:port"], "labels": {…}}]`).
+  Chaque cible est lue à `http://hôte:port/metrics`. Le fichier est relu à chaque
+  lecture ; un fichier absent veut dire aucune cible ; un fichier faux est refusé et le
+  dernier bon reste. Seules les étiquettes nommées dans `labels` partent ; l'adresse
+  d'une cible ne part jamais.
+- Une cible qui demande un jeton pour être lue nomme une variable d'environnement dans
+  `token_env` (envoyé en `Authorization: Bearer`).
 - Chaque cible a une liste : une liste intégrée (`relay`, `blossom`, `b2`, `host`,
   `jupyterhub`, `b2-usage`) ou le chemin d'une liste de l'exploitant (TOML).
+- Au démarrage, l'agent s'arrête avec un message clair quand les réglages, une liste, un
+  fichier de cibles ou un jeton nommé par `token_env` est faux, et quand
+  `NODUS_METRICS_TOKEN` est vide (`run`). Quand la réception refuse le jeton, le journal
+  le dit.
 - Une cible est lue toutes les `interval` (30 s par défaut, 5 s au moins), avec une limite
   de temps égale à `interval` ou à 10 s, la plus courte des deux.
 - Le fichier de réglages est relu quand il change. Un fichier faux est refusé et l'agent
@@ -40,6 +53,7 @@ l'environnement : `NODUS_METRICS_TOKEN`. Niveau du journal : `NODUS_METRICS_LOG`
 | --- | --- | --- |
 | Lectures pas encore envoyées | En mémoire seulement | À chaque lecture ; effacées une fois envoyées, ou après `keep` (6 h par défaut). |
 | Réglages | Le fichier de réglages (lu seulement) | Par l'exploitant. |
+| Fichiers de cibles | Lus seulement ; écrits par un autre programme | À chaque lecture. |
 
 L'agent n'écrit rien sur le disque. Un redémarrage perd les lectures pas encore envoyées.
 
@@ -47,8 +61,17 @@ L'agent n'écrit rien sur le disque. Un redémarrage perd les lectures pas encor
 
 L'agent n'ouvre aucun point. Il ajoute à ce qu'il envoie, pour chaque cible :
 
-- `up{job,instance}` : 1 quand la cible a répondu, 0 sinon ;
-- `nodus_metrics_agent_build_info{instance,version}` : 1.
+- `up{job,instance}` : 1 quand la cible a répondu, 0 sinon. Pour une cible d'un fichier :
+  envoyé seulement quand elle a répondu (elle peut ne pas être encore lancée, ou déjà
+  partie), avec les étiquettes du fichier ;
+- `nodus_metrics_agent_build_info{instance,version}` : 1 ;
+- `nodus_metrics_agent_targets` : les cibles lues à cette lecture ;
+- `nodus_metrics_agent_last_send_seconds` : l'heure du dernier envoi accepté par la
+  réception (secondes depuis 1970 ; 0 avant le premier).
+
+La supervision alerte quand les séries d'un agent n'arrivent plus (5 min), et montre,
+pour chaque agent, le temps depuis l'arrivée de sa dernière lecture (tableau
+« Overview »).
 
 La supervision les montre dans le tableau « The supervision itself ».
 
@@ -81,7 +104,9 @@ Blossom : 455 séries lues, 94 envoyées par lecture.
 | Réseau | Environ 1,5 ko par envoi (compressé) | Environ 180 ko par heure, 4,5 Mo par jour, plus HTTPS |
 | Disque | Aucun | Aucun |
 
-- Gardez l'`interval` par défaut (30 s). Un intervalle plus court envoie plus, sans utilité.
+- Gardez l'`interval` par défaut (30 s). Un intervalle plus court envoie plus, sans
+  utilité, sauf pour des cibles qui vivent quelques minutes : la démonstration utilise
+  15 s (20 lectures dans les 5 minutes d'une visite).
 - Sur une petite machine, baissez `keep` (par exemple `"1h"`) : la mémoire des lectures en
   attente baisse d'autant.
 - Lancez `show` après chaque changement des réglages, pour voir ce qui part.

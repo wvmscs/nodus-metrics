@@ -38,10 +38,16 @@ nothing on disk.
 - `[[target]] job`: The name of one endpoint to read.
 - `[[target]] url`: Its address: `http://…`, `https://…` or `unix:/path`.
 - `[[target]] list`: Its list: a built-in name, or the path of a TOML list.
+- `[[target]] token_env`: The name of an environment variable that holds a token for reading this endpoint. Optional.
+- `[[target_file]] job`: The name of the targets of a file that another program writes.
+- `[[target_file]] path`: The file, in the `file_sd` format of Prometheus. Read again at each reading. Missing: no target.
+- `[[target_file]] list`: The list of these targets.
+- `[[target_file]] labels`: The labels of the file that leave, for example `session`. The address of a target never leaves.
+- `[[target_file]] token_env`: As for `[[target]]`.
 
 ## ENVIRONMENT
 
-- `NODUS_METRICS_TOKEN`: The token of this server. Never in the settings file.
+- `NODUS_METRICS_TOKEN`: The token of this server. Never in the settings file. `run` stops when it is empty.
 - `NODUS_METRICS_CONFIG`: The settings file, when `--config` is not given.
 - `NODUS_METRICS_LOG`: Log level. Default `info`.
 
