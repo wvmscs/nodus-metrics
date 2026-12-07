@@ -30,25 +30,11 @@ Version anglaise de référence : [`guide.md`](guide.md).
    # Réglages : ~/.config/nodus-metrics/agent.toml, d'après agent.example.toml.
    ```
 
-   L'unité, dans `~/.config/systemd/user/nodus-metrics-agent.service` :
-
-   ```ini
-   [Unit]
-   Description=nodus-metrics-agent
-   After=network-online.target
-
-   [Service]
-   EnvironmentFile=%h/.config/nodus-metrics/agent.env
-   ExecStart=%h/nodus-metrics-agent/current/nodus-metrics-agent run --config %h/.config/nodus-metrics/agent.toml
-   Restart=on-failure
-   RestartSec=30
-   RestartPreventExitStatus=1
-
-   [Install]
-   WantedBy=default.target
-   ```
+   L'unité : [`deploy/agent/nodus-metrics-agent.service`](../../deploy/agent/nodus-metrics-agent.service),
+   aussi dans `deploy.tar.gz` de chaque release :
 
    ```sh
+   cp nodus-metrics-agent.service ~/.config/systemd/user/
    systemctl --user daemon-reload
    systemctl --user enable --now nodus-metrics-agent
    journalctl --user -u nodus-metrics-agent
