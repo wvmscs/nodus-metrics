@@ -152,3 +152,22 @@ groups:
         labels: {severity: minor}
         annotations:
           summary: "B2 node {{ $labels.instance }} lost {{ $value }} events in 1 h"
+
+  # geo-lists (recommended relay lists of NodusRetis): it runs once a day and writes its
+  # state to a file that the agent reads (target file:).
+  - name: geo-lists
+    rules:
+      # No publication for more than a day and two hours: one daily run was missed.
+      - alert: GeoListsNotPublished
+        expr: time() - geo_lists_last_success_timestamp_seconds > 26 * 3600
+        for: 30m
+        labels: {severity: major}
+        annotations:
+          summary: "geo-lists {{ $labels.instance }} published nothing for more than 26 h"
+      # A check made before each run failed (token, push, key, clock or Tor).
+      - alert: GeoListsCheckFailed
+        expr: geo_lists_check_ok == 0
+        for: 30m
+        labels: {severity: major}
+        annotations:
+          summary: "geo-lists {{ $labels.instance }}: check {{ $labels.check }} failed"

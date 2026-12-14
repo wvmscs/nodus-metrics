@@ -23,7 +23,9 @@ only: `NODUS_METRICS_TOKEN`. Log level: `NODUS_METRICS_LOG` (default `info`).
 ### Inputs
 
 - The targets of the settings file, and only them: one `[[target]]` per endpoint, with an
-  address `http://…`, `https://…` or `unix:/path`. The agent never searches for targets.
+  address `http://…`, `https://…`, `unix:/path` or `file:/path` (a file in the text
+  format that another program writes; absolute path). The agent never searches for
+  targets. A text over 16 MiB is not read.
 - Targets that come and go (for example the instances of the demonstration, which live
   5 minutes): a `[[target_file]]` names a file that another program writes, in the
   `file_sd` format of Prometheus (`[{"targets": ["host:port"], "labels": {…}}]`). Each
@@ -33,7 +35,7 @@ only: `NODUS_METRICS_TOKEN`. Log level: `NODUS_METRICS_LOG` (default `info`).
 - A target that needs a token for reading names an environment variable in `token_env`
   (sent as `Authorization: Bearer`).
 - Each target has a list: a built-in list (`relay`, `blossom`, `b2`, `host`,
-  `jupyterhub`, `b2-usage`) or the path of a list of the operator (TOML).
+  `jupyterhub`, `b2-usage`, `geo-lists`) or the path of a list of the operator (TOML).
 - At the start, the agent stops with a clear message when the settings, a list, a file
   of targets or a token named by `token_env` is wrong, and when `NODUS_METRICS_TOKEN` is
   empty (`run`). When the receiver refuses the token, the log says so.

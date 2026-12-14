@@ -21,13 +21,14 @@ const SUFFIXES: [&str; 5] = ["_total", "_bucket", "_sum", "_count", "_info"];
 const ALWAYS_KEPT: [&str; 2] = ["le", "quantile"];
 
 /// The built-in lists, by name.
-pub const BUILT_IN: [(&str, &str); 6] = [
+pub const BUILT_IN: [(&str, &str); 7] = [
     ("relay", include_str!("../lists/relay.toml")),
     ("blossom", include_str!("../lists/blossom.toml")),
     ("b2", include_str!("../lists/b2.toml")),
     ("host", include_str!("../lists/host.toml")),
     ("jupyterhub", include_str!("../lists/jupyterhub.toml")),
     ("b2-usage", include_str!("../lists/b2-usage.toml")),
+    ("geo-lists", include_str!("../lists/geo-lists.toml")),
 ];
 
 #[derive(Deserialize)]

@@ -54,10 +54,11 @@ pub struct Send {
 pub struct Target {
     /// The label `job` (`relay`, `blossom`, `b2`…).
     pub job: String,
-    /// `http://host:port/metrics`, `https://…`, or `unix:/path/of/socket` (path `/metrics`).
+    /// `http://host:port/metrics`, `https://…`, `unix:/path/of/socket` (path `/metrics`), or
+    /// `file:/absolute/path` (a file in the text format that another program writes).
     pub url: String,
     /// The closed list: a built-in list (`relay`, `blossom`, `b2`, `host`, `jupyterhub`,
-    /// `b2-usage`)
+    /// `b2-usage`, `geo-lists`)
     /// or the path of a TOML file.
     pub list: String,
     /// The name of an environment variable that holds a token for reading this target
@@ -149,12 +150,25 @@ impl Config {
         for t in &mut cfg.targets {
             if !(t.url.starts_with("http://")
                 || t.url.starts_with("https://")
-                || t.url.starts_with("unix:"))
+                || t.url.starts_with("unix:")
+                || t.url.starts_with("file:"))
             {
                 bail!(
-                    "target {}: url starts with http://, https:// or unix:",
+                    "target {}: url starts with http://, https://, unix: or file:",
                     t.job
                 );
+            }
+            if let Some(path) = t.url.strip_prefix("file:") {
+                // The agent does not guess a folder: « ~ » and relative paths are refused.
+                if !path.starts_with('/') {
+                    bail!(
+                        "target {}: file: takes an absolute path, as file:/home/…",
+                        t.job
+                    );
+                }
+                if t.token_env.is_some() {
+                    bail!("target {}: a file: target takes no token_env", t.job);
+                }
             }
             t.token = token(&t.job, &t.token_env)?;
             lists.push(AllowList::load(&t.list)?);
@@ -201,6 +215,28 @@ mod tests {
 
     const HEAD: &str =
         "instance = \"demo\"\n[send]\nurl = \"https://m.example.org/api/v1/write\"\n";
+
+    #[test]
+    fn file_targets_take_an_absolute_path_and_no_token() {
+        let target = |url: &str, extra: &str| {
+            format!("{HEAD}[[target]]\njob = \"geo-lists\"\nurl = \"{url}\"\nlist = \"geo-lists\"\n{extra}")
+        };
+        assert!(load_text("nm-file-ok.toml", &target("file:/home/geolist/x.prom", "")).is_ok());
+        for (name, url) in [
+            ("nm-file-tilde.toml", "file:~/x.prom"),
+            ("nm-file-rel.toml", "file:x.prom"),
+        ] {
+            let e = load_text(name, &target(url, "")).unwrap_err().to_string();
+            assert!(e.contains("absolute path"), "{e}");
+        }
+        let e = load_text(
+            "nm-file-token.toml",
+            &target("file:/x.prom", "token_env = \"HOME\"\n"),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(e.contains("no token_env"), "{e}");
+    }
 
     #[test]
     fn refuses_an_empty_token() {

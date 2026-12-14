@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 William VITAL, FR (wvmscs)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# List "geo-lists": the state of geo-lists (recommended relay lists of NodusRetis), read
+# from the file it writes after each run. Counts and times only: no relay address, no key.
+
+[[metric]]
+# geo_lists_build_info.
+name = "geo_lists_build"
+labels = ["version", "commit"]
+[[metric]]
+name = "geo_lists_last_run_timestamp_seconds"
+[[metric]]
+name = "geo_lists_last_success_timestamp_seconds"
+[[metric]]
+name = "geo_lists_check_ok"
+labels = ["check"]
+[[metric]]
+name = "geo_lists_source_relays"
+labels = ["source"]
+[[metric]]
+name = "geo_lists_published_relays"
+labels = ["source"]
+[[metric]]
+name = "geo_lists_removed_relays"
+labels = ["source"]
+[[metric]]
+name = "geo_lists_relays_accepted"
+[[metric]]
+# geo_lists_relays_total (a name covers its suffixes).
+name = "geo_lists_relays"

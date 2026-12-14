@@ -25,8 +25,9 @@ l'environnement : `NODUS_METRICS_TOKEN`. Niveau du journal : `NODUS_METRICS_LOG`
 ### Entrées
 
 - Les cibles du fichier de réglages, et seulement elles : un `[[target]]` par point, avec
-  une adresse `http://…`, `https://…` ou `unix:/chemin`. L'agent ne cherche jamais de
-  cible.
+  une adresse `http://…`, `https://…`, `unix:/chemin` ou `file:/chemin` (un fichier au
+  format texte qu'un autre programme écrit ; chemin absolu). L'agent ne cherche jamais de
+  cible. Un texte de plus de 16 Mio n'est pas lu.
 - Les cibles qui vont et viennent (par exemple les instances de la démonstration, qui
   vivent 5 minutes) : un `[[target_file]]` nomme un fichier qu'un autre programme écrit,
   au format `file_sd` de Prometheus (`[{"targets": ["hôte:port"], "labels": {…}}]`).
@@ -37,7 +38,7 @@ l'environnement : `NODUS_METRICS_TOKEN`. Niveau du journal : `NODUS_METRICS_LOG`
 - Une cible qui demande un jeton pour être lue nomme une variable d'environnement dans
   `token_env` (envoyé en `Authorization: Bearer`).
 - Chaque cible a une liste : une liste intégrée (`relay`, `blossom`, `b2`, `host`,
-  `jupyterhub`, `b2-usage`) ou le chemin d'une liste de l'exploitant (TOML).
+  `jupyterhub`, `b2-usage`, `geo-lists`) ou le chemin d'une liste de l'exploitant (TOML).
 - Au démarrage, l'agent s'arrête avec un message clair quand les réglages, une liste, un
   fichier de cibles ou un jeton nommé par `token_env` est faux, et quand
   `NODUS_METRICS_TOKEN` est vide (`run`). Quand la réception refuse le jeton, le journal

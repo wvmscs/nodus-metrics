@@ -36,7 +36,7 @@ nothing on disk.
 - `[send] proxy`: An optional SOCKS proxy, for example `socks5h://127.0.0.1:9050`.
 - `[send] timeout`: The time limit of one sending. Default `20s`.
 - `[[target]] job`: The name of one endpoint to read.
-- `[[target]] url`: Its address: `http://…`, `https://…` or `unix:/path`.
+- `[[target]] url`: Its address: `http://…`, `https://…`, `unix:/path`, or `file:/path` (a file in the text format that another program writes; absolute path, no token). Over 16 MiB: not read.
 - `[[target]] list`: Its list: a built-in name, or the path of a TOML list.
 - `[[target]] token_env`: The name of an environment variable that holds a token for reading this endpoint. Optional.
 - `[[target_file]] job`: The name of the targets of a file that another program writes.
