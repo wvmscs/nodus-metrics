@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Started by hand only (workflow_dispatch), never by a push or a pull request: the checks
-# normally run on hiha. GitHub-hosted minutes are spent only with the owner's agreement.
+# normally run on the owner's test machine. GitHub-hosted minutes are spent only with the
+# owner's agreement.
 name: CI
 
 on:
