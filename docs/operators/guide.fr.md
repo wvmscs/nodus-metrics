@@ -51,3 +51,7 @@ Version anglaise de référence : [`guide.md`](guide.md).
 Résultat attendu : `show` affiche les séries qui partent ; le journal dit `started`, sans
 `not read` ni `sending failed`. La réception garde les lectures quand la base de la
 supervision ne répond pas : un tel arrêt se voit dans la supervision, pas ici.
+
+Une cible non lue (adresse qui ne répond pas, fichier absent, ou texte de plus de 16 Mio)
+donne `up 0` pour cette cible, et le journal dit `not read: <raison>`, par exemple
+`not read: more than 16777216 bytes`. Les autres cibles sont lues comme d'habitude.
