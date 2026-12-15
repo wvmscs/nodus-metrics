@@ -27,7 +27,7 @@ use tracing::{info, warn};
 use crate::data::Config;
 
 #[derive(Parser)]
-#[command(name = "nodus-metrics-opendata", version, about)]
+#[command(name = "nodus-metrics-opendata", version = env!("NM_VERSION_TEXT"), about)]
 struct Cli {
     #[command(subcommand)]
     command: Command,

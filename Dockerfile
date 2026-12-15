@@ -10,6 +10,8 @@
 FROM --platform=$BUILDPLATFORM rust:1.92-slim-bookworm AS build
 ARG BUILDARCH
 ARG TARGETARCH
+# The commit shown by --version (build.rs of each crate), given by the image build.
+ARG SOURCE_COMMIT=
 COPY xcargo /usr/local/bin/xcargo
 RUN set -e; \
     case "$TARGETARCH" in \

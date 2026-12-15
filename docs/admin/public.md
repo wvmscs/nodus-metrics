@@ -7,7 +7,7 @@ holds only the `public:` series that the private supervision sends.
 
 ## Files
 
-`<version>`: the 12-character name of the newest pre-release `nodus-metrics-<version>` in
+`<version>`: the version of the newest pre-release `nodus-metrics-<version>` (e.g. `0.2.0`) in
 the [releases of nodusretis-org](https://github.com/wvmscs/nodusretis-org/releases). In
 `.env`, set `NM_VERSION=<version>`: the image and the files are then of the same version.
 

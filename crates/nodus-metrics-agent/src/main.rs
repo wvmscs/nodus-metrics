@@ -28,11 +28,12 @@ use nodus_metrics_agent::targets;
 use crate::config::Config;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+const COMMIT: &str = env!("NM_COMMIT");
 /// Series in one sending at most.
 const MAX_SERIES_PER_SEND: usize = 20_000;
 
 #[derive(Parser)]
-#[command(name = "nodus-metrics-agent", version, about)]
+#[command(name = "nodus-metrics-agent", version = env!("NM_VERSION_TEXT"), about)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -293,7 +294,11 @@ async fn read_all(
     let me = [("instance".to_string(), cfg.instance.clone())];
     out.push(remote::series(
         "nodus_metrics_agent_build_info",
-        &[me[0].clone(), ("version".into(), VERSION.into())],
+        &[
+            me[0].clone(),
+            ("version".into(), VERSION.into()),
+            ("commit".into(), COMMIT.into()),
+        ],
         1.0,
         ts,
     ));
@@ -350,7 +355,7 @@ async fn run(path: String) -> Result<()> {
         instance = %cfg.instance,
         targets = cfg.targets.len(),
         target_files = cfg.target_files.len(),
-        "nodus-metrics-agent {VERSION} started"
+        "nodus-metrics-agent {VERSION} {COMMIT} started"
     );
     loop {
         tokio::select! {
