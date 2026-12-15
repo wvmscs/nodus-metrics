@@ -77,12 +77,14 @@ Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGH
   ```sh
   rm -rf rules
   curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
-  docker compose --profile usage pull && docker compose --profile usage up -d
+  docker compose pull && docker compose up -d
   docker compose kill -s HUP receiver alertmanager
   ```
 
-  Les deux `kill -s HUP` font relire ses nouveaux fichiers au récepteur et à Alertmanager :
-  sans eux, un conteneur que `up -d` ne recrée pas garde les anciens.
+  Avec le collecteur : ajoutez `--profile usage` à `pull` et à `up -d`.
+
+  La commande `kill -s HUP` fait relire ses nouveaux fichiers au récepteur et à Alertmanager :
+  sans elle, un conteneur que `up -d` ne recrée pas garde les anciens.
 
   `rules/` appartient à la livraison : il est remplacé en entier, car vmalert lit tous les
   `rules/*.yml` et un fichier retiré de la livraison doit partir. Il n'y a pas de place
