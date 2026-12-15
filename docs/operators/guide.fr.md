@@ -22,7 +22,8 @@ Version anglaise de référence : [`guide.md`](guide.md).
 
    ```sh
    mkdir -p ~/nodus-metrics-agent ~/.config/nodus-metrics ~/.config/systemd/user
-   # Décompressez nodus-metrics-linux-<arch>.tar.gz (release, vérifiée par SHA256SUMS)
+   # Décompressez nodus-metrics-linux-<arch>.tar.gz (pré-release nodus-metrics-<version> de
+   # https://github.com/wvmscs/nodusretis-org/releases, vérifiée par SHA256SUMS.asc)
    # dans ~/nodus-metrics-agent/<version>/, puis :
    ln -sfn ~/nodus-metrics-agent/<version> ~/nodus-metrics-agent/current
    # Le jeton, lisible par vous seul :

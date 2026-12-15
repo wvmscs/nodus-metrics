@@ -7,9 +7,13 @@ holds only the `public:` series that the private supervision sends.
 
 ## Files
 
+`<version>`: the 12-character name of the newest pre-release `nodus-metrics-<version>` in
+the [releases of nodusretis-org](https://github.com/wvmscs/nodusretis-org/releases). In
+`.env`, set `NM_VERSION=<version>`: the image and the files are then of the same version.
+
 ```sh
 mkdir public && cd public
-curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/public
+curl -fsSL https://github.com/wvmscs/nodusretis-org/releases/download/nodus-metrics-<version>/deploy.tar.gz | tar xz --strip-components=2 deploy/public
 cp env.example .env
 ```
 
