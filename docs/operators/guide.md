@@ -22,7 +22,8 @@ French version: [`guide.fr.md`](guide.fr.md).
 
    ```sh
    mkdir -p ~/nodus-metrics-agent ~/.config/nodus-metrics ~/.config/systemd/user
-   # Unpack nodus-metrics-linux-<arch>.tar.gz (release, checked with SHA256SUMS) into
+   # Unpack nodus-metrics-linux-<arch>.tar.gz (pre-release nodus-metrics-<version> of
+   # https://github.com/wvmscs/nodusretis-org/releases, checked with SHA256SUMS.asc) into
    # ~/nodus-metrics-agent/<version>/, then:
    ln -sfn ~/nodus-metrics-agent/<version> ~/nodus-metrics-agent/current
    # The token, readable by you only:

@@ -7,9 +7,14 @@ Elle ne contient que les séries `public:` que la supervision privée envoie.
 
 ## Fichiers
 
+`<version>` : le nom en 12 caractères de la plus récente pré-release
+`nodus-metrics-<version>` dans les [releases de nodusretis-org](https://github.com/wvmscs/nodusretis-org/releases).
+Dans `.env`, mettez `NM_VERSION=<version>` : l'image et les fichiers sont alors de la même
+version.
+
 ```sh
 mkdir public && cd public
-curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/public
+curl -fsSL https://github.com/wvmscs/nodusretis-org/releases/download/nodus-metrics-<version>/deploy.tar.gz | tar xz --strip-components=2 deploy/public
 cp env.example .env
 ```
 

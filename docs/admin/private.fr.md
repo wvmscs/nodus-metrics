@@ -7,9 +7,14 @@ une autre machine.
 
 ## Fichiers
 
+`<version>` : le nom en 12 caractères de la plus récente pré-release
+`nodus-metrics-<version>` dans les [releases de nodusretis-org](https://github.com/wvmscs/nodusretis-org/releases).
+Dans `.env`, mettez `NM_VERSION=<version>` : l'image et les fichiers sont alors de la même
+version.
+
 ```sh
 mkdir supervision && cd supervision
-curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+curl -fsSL https://github.com/wvmscs/nodusretis-org/releases/download/nodus-metrics-<version>/deploy.tar.gz | tar xz --strip-components=2 deploy/private
 cp env.example .env
 cp alertmanager/alertmanager.example.yml alertmanager/alertmanager.yml
 ```
@@ -74,9 +79,11 @@ Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGH
   vos fichiers ne sont pas dans l'archive : `.env`, `vmauth/auth.yml`,
   `alertmanager/alertmanager.yml`, `alertmanager/slack_webhook`, vos `probes/*.yml`) :
 
+  Pour une nouvelle `<version>`, mettez d'abord aussi `NM_VERSION=<version>` dans `.env`.
+
   ```sh
   rm -rf rules
-  curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
+  curl -fsSL https://github.com/wvmscs/nodusretis-org/releases/download/nodus-metrics-<version>/deploy.tar.gz | tar xz --strip-components=2 deploy/private
   docker compose pull && docker compose up -d
   docker compose kill -s HUP receiver alertmanager
   ```
