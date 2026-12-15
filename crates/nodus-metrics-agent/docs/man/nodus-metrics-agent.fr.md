@@ -37,7 +37,7 @@ port et n'écrit rien sur le disque.
 - `[send] proxy`: Un proxy SOCKS facultatif, par exemple `socks5h://127.0.0.1:9050`.
 - `[send] timeout`: La limite de temps d'un envoi. `20s` par défaut.
 - `[[target]] job`: Le nom d'un point à lire.
-- `[[target]] url`: Son adresse : `http://…`, `https://…` ou `unix:/chemin`.
+- `[[target]] url`: Son adresse : `http://…`, `https://…`, `unix:/chemin`, ou `file:/chemin` (un fichier au format texte qu'un autre programme écrit ; chemin absolu, sans jeton). Plus de 16 Mio : pas lu.
 - `[[target]] list`: Sa liste : un nom intégré, ou le chemin d'une liste TOML.
 - `[[target]] token_env`: Le nom d'une variable d'environnement qui contient un jeton pour lire ce point. Facultatif.
 - `[[target_file]] job`: Le nom des cibles d'un fichier qu'un autre programme écrit.

@@ -24,8 +24,9 @@ url = "https://metrics.example.org/api/v1/write"
 timeout = "20s"
 
 # One [[target]] per endpoint to read.
-# url: http://…, https://…, or unix:/path/of/socket.
-# list: relay, blossom, b2, host, jupyterhub, b2-usage, or the path of your own list (TOML).
+# url: http://…, https://…, unix:/path/of/socket, or file:/absolute/path (a file in the
+#   text format that another program writes, e.g. geo-lists).
+# list: relay, blossom, b2, host, jupyterhub, b2-usage, geo-lists, or the path of your own list (TOML).
 #   `nodus-metrics-agent lists relay` prints a built-in list.
 
 [[target]]
@@ -45,6 +46,13 @@ list = "blossom"
 # url = "http://hub:8081/hub/metrics"
 # list = "jupyterhub"
 # token_env = "DEMO_HUB_METRICS_TOKEN"
+
+# Optional. A file that another program writes, e.g. the state of geo-lists. Absolute path
+# (no « ~ »): echo "$HOME/.local/state/geo-lists/geo-lists.prom" gives it.
+# [[target]]
+# job = "geo-lists"
+# url = "file:/home/geolist/.local/state/geo-lists/geo-lists.prom"
+# list = "geo-lists"
 
 # Optional. Targets that come and go, written in a file by another program (format
 # file_sd of Prometheus: [{"targets": ["host:port"], "labels": {"session": "…"}}]).

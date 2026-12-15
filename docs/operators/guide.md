@@ -50,3 +50,7 @@ French version: [`guide.fr.md`](guide.fr.md).
 Expected result: `show` prints the series that leave; the log says `started`, with no
 `not read` and no `sending failed`. The receiver keeps the readings while the storage of the
 supervision does not answer: such a stop is seen by the supervision, not here.
+
+A target that is not read (address that does not answer, file missing, or a text of more
+than 16 MiB) gives `up 0` for that target, and the log says `not read: <reason>`, for
+example `not read: more than 16777216 bytes`. The other targets are read as usual.

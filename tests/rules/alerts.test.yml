@@ -129,3 +129,54 @@ tests:
               job: supervision
             exp_annotations:
               summary: "vmalert vmalert:8880 cannot read its rules again (see its log); it stops at its next start"
+
+  # geo-lists: a last success 27 h ago raises the alert; a recent one does not.
+  # time() starts at 946684800 (2000-01-01, docs/victoriametrics/vmalert-tool.md, « Time
+  # within tests », v1.157.0): "lists" succeeded at that start; each sample of "recent" is
+  # its own time. One sample a minute: with fewer, the series would be missing between
+  # samples (5 min of look-back).
+  - interval: 1m
+    input_series:
+      - series: 'geo_lists_last_success_timestamp_seconds{instance="lists", job="geo-lists"}'
+        values: "946684800x1700"
+      - series: 'geo_lists_last_success_timestamp_seconds{instance="recent", job="geo-lists"}'
+        values: "946684800+60x1700"
+    alert_rule_test:
+      - eval_time: 25h
+        groupname: geo-lists
+        alertname: GeoListsNotPublished
+        exp_alerts: []
+      - eval_time: 27h
+        groupname: geo-lists
+        alertname: GeoListsNotPublished
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: lists
+              job: geo-lists
+            exp_annotations:
+              summary: "geo-lists lists published nothing for more than 26 h"
+
+  # geo-lists: a check at 0 for 30 min raises the alert; a check at 1 does not.
+  - interval: 1m
+    input_series:
+      - series: 'geo_lists_check_ok{instance="lists", job="geo-lists", check="tor"}'
+        values: "1x10 0x40"
+      - series: 'geo_lists_check_ok{instance="lists", job="geo-lists", check="key"}'
+        values: "1x50"
+    alert_rule_test:
+      - eval_time: 30m
+        groupname: geo-lists
+        alertname: GeoListsCheckFailed
+        exp_alerts: []
+      - eval_time: 45m
+        groupname: geo-lists
+        alertname: GeoListsCheckFailed
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: lists
+              job: geo-lists
+              check: tor
+            exp_annotations:
+              summary: "geo-lists lists: check tor failed"
