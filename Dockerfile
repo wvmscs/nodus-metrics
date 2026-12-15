@@ -10,7 +10,7 @@
 FROM --platform=$BUILDPLATFORM rust:1.92-slim-bookworm AS build
 ARG BUILDARCH
 ARG TARGETARCH
-# The commit shown by --version (build.rs of each crate), given by the image build.
+# The commit shown by --version (build/version.rs), given by the image build.
 ARG SOURCE_COMMIT=
 COPY xcargo /usr/local/bin/xcargo
 RUN set -e; \
@@ -29,6 +29,7 @@ RUN set -e; \
     rustup target add "$a-unknown-linux-gnu"
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
+COPY build ./build
 COPY crates ./crates
 COPY deploy/public/opendata ./deploy/public/opendata
 COPY deploy/private/vmagent ./deploy/private/vmagent

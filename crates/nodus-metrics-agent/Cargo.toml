@@ -9,6 +9,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+build = "../../build/version.rs"
 
 [dependencies]
 anyhow.workspace = true
