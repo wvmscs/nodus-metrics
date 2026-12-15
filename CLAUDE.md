@@ -8,5 +8,5 @@ Les consignes communes à tous les agents sont dans `AGENTS.md`, importé ici :
 
 - Dans un projet avec un coordinateur, un fil rend compte au coordinateur seul. Si le
   propriétaire écrit dans le fil, réponds-lui brièvement, en français.
-- Règles communes : `AGENTS.md` de nodus-retis (session cloud, T0, hiha, initiative).
+- Règles communes : `AGENTS.md` (essais sur la machine d'essai du propriétaire).
 - Pas de compilation sur le Mac du propriétaire sans son accord à chaque fois.
