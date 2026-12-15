@@ -78,7 +78,13 @@ The change applies at once, without a restart (the script sends SIGHUP to vmauth
   rm -rf rules
   curl -fsSL https://github.com/wvmscs/nodus-metrics/releases/latest/download/deploy.tar.gz | tar xz --strip-components=2 deploy/private
   docker compose pull && docker compose up -d
+  docker compose kill -s HUP receiver alertmanager
   ```
+
+  With the collector: add `--profile usage` to both `pull` and `up -d`.
+
+  The command `kill -s HUP` makes the receiver and Alertmanager read their new files: a
+  container that `up -d` does not recreate keeps the old ones without it.
 
   `rules/` belongs to the release: it is replaced as a whole, because vmalert reads every
   `rules/*.yml` and a file removed from the release must go. There is no place for rules of
