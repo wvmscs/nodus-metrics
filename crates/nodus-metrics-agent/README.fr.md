@@ -65,7 +65,7 @@ L'agent n'ouvre aucun point. Il ajoute à ce qu'il envoie, pour chaque cible :
 - `up{job,instance}` : 1 quand la cible a répondu, 0 sinon. Pour une cible d'un fichier :
   envoyé seulement quand elle a répondu (elle peut ne pas être encore lancée, ou déjà
   partie), avec les étiquettes du fichier ;
-- `nodus_metrics_agent_build_info{instance,version}` : 1 ;
+- `nodus_metrics_agent_build_info{instance,version,commit}` : 1 (par exemple `0.2.0`, `f0b46e516ff6`) ;
 - `nodus_metrics_agent_targets` : les cibles lues à cette lecture ;
 - `nodus_metrics_agent_last_send_seconds` : l'heure du dernier envoi accepté par la
   réception (secondes depuis 1970 ; 0 avant le premier).

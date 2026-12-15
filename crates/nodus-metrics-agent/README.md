@@ -61,7 +61,7 @@ The agent opens no endpoint. It adds to what it sends, for each target:
 - `up{job,instance}`: 1 when the target answered, 0 otherwise. For a target of a file:
   sent only when it answered (it may not be up yet, or already gone), with the labels of
   the file;
-- `nodus_metrics_agent_build_info{version}`: 1;
+- `nodus_metrics_agent_build_info{version,commit}`: 1 (e.g. `0.2.0`, `f0b46e516ff6`);
 - `nodus_metrics_agent_targets`: the targets read in this reading;
 - `nodus_metrics_agent_last_send_seconds`: the time of the last sending that the receiver
   accepted (seconds since 1970; 0 before the first).

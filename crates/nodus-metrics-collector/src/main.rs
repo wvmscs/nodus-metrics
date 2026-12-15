@@ -30,9 +30,10 @@ use tracing::{debug, info, warn};
 use crate::report::{Report, Week, FIELDS, POW_BITS, RUMOR_KIND};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+const COMMIT: &str = env!("NM_COMMIT");
 
 #[derive(Parser)]
-#[command(name = "nodus-metrics-collector", version, about)]
+#[command(name = "nodus-metrics-collector", version = env!("NM_VERSION_TEXT"), about)]
 struct Cli {
     /// The relays to read, separated by commas (`wss://…`).
     #[arg(long, env = "NM_COLLECTOR_RELAYS", value_delimiter = ',')]
@@ -147,7 +148,7 @@ async fn main() -> Result<()> {
     info!(
         key = %keys.public_key().to_bech32()?,
         relays = cli.relays.len(),
-        "nodus-metrics-collector {VERSION} started"
+        "nodus-metrics-collector {VERSION} {COMMIT} started"
     );
 
     let mut state = State::load(&cli.state);
@@ -221,7 +222,10 @@ fn take(keys: &Keys, event: &Event, state: &mut State) -> Result<bool> {
 fn series(state: &State, min: f64, ts: i64) -> Vec<remote::TimeSeries> {
     let mut out = vec![remote::series(
         "nodus_metrics_collector_build_info",
-        &[("version".into(), VERSION.into())],
+        &[
+            ("version".into(), VERSION.into()),
+            ("commit".into(), COMMIT.into()),
+        ],
         1.0,
         ts,
     )];

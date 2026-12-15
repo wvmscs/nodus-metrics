@@ -7,7 +7,7 @@ Elle ne contient que les séries `public:` que la supervision privée envoie.
 
 ## Fichiers
 
-`<version>` : le nom en 12 caractères de la plus récente pré-release
+`<version>` : la version de la plus récente pré-release (par exemple `0.2.0`)
 `nodus-metrics-<version>` dans les [releases de nodusretis-org](https://github.com/wvmscs/nodusretis-org/releases).
 Dans `.env`, mettez `NM_VERSION=<version>` : l'image et les fichiers sont alors de la même
 version.
