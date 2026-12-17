@@ -7,8 +7,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 NodusRetis (B2) is a messaging system for anonymous, encrypted and moderated exchanges.
 A NodusRetis node can send, once per week, a short and anonymous report of its use: which
-transports it used, how many peers it saw, how many messages it sent. The user turns this
-on; it is off by default. The collector of this repository counts the reports and
+transports it used, how many peers it saw, how many messages it sent, if its user turns
+this on. The collector of this repository counts the reports and
 publishes weekly totals only.
 
 Kind 9420 is the inner event (the rumor) of this report. It is never published alone: it
