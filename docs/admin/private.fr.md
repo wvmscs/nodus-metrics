@@ -116,3 +116,7 @@ Le changement s'applique tout de suite, sans redémarrage (le script envoie SIGH
   takes effect after a container starts successfully … up for at least 10 seconds ».
   Libérez le disque, puis `docker compose up -d`. C'est pourquoi les alertes de disque
   ci-dessus comptent.
+- vmauth, le récepteur et Alertmanager ont `restart: always`. `docker compose kill -s HUP`
+  (ci-dessus) marque un conteneur comme arrêté à la main. Avec `restart: unless-stopped`,
+  Docker ne le relancerait pas au démarrage de la machine. Avec `restart: always`, un
+  conteneur que vous arrêtez à la main repart aussi au démarrage de la machine.

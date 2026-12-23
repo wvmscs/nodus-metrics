@@ -113,3 +113,7 @@ The change applies at once, without a restart (the script sends SIGHUP to vmauth
   policy details: « A restart policy only takes effect after a container starts
   successfully … up for at least 10 seconds ». Free the disk, then `docker compose up -d`.
   This is why the disk alerts above matter.
+- vmauth, the receiver and Alertmanager have `restart: always`. `docker compose kill -s HUP`
+  (above) marks a container as stopped by hand. With `restart: unless-stopped`, Docker
+  would then not start it again when the machine starts. With `restart: always`, a
+  container that you stop by hand also starts again when the machine starts.
