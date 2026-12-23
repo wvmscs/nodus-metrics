@@ -59,7 +59,7 @@ services:
   # Checks the token of each sender, adds its labels, and passes the series on.
   vmauth:
     image: "victoriametrics/vmauth:${NM_VM_VERSION:-v1.157.0}"
-    restart: unless-stopped
+    restart: always
     command:
       - -enableTCP6
       - -auth.config=/etc/nm/vmauth/auth.yml
@@ -80,7 +80,7 @@ services:
   # Keeps only the metrics of the closed list, then stores them.
   receiver:
     image: "victoriametrics/vmagent:${NM_VM_VERSION:-v1.157.0}"
-    restart: unless-stopped
+    restart: always
     command:
       - -enableTCP6
       - -httpListenAddr=:8429
@@ -138,7 +138,7 @@ services:
 
   alertmanager:
     image: "prom/alertmanager:${NM_ALERTMANAGER_VERSION:-v0.35.1}"
-    restart: unless-stopped
+    restart: always
     command:
       - --config.file=/etc/nm/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
