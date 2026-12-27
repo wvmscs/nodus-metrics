@@ -50,7 +50,7 @@ docker compose --profile usage up -d       # avec le collecteur des rapports B2
 ```
 
 Résultat : `docker compose ps` montre chaque service `running`. Grafana répond sur
-`NM_GRAFANA_PORTS`, avec 7 tableaux de bord dans le dossier « NodusRetis ».
+`NM_GRAFANA_PORTS`, avec 8 tableaux de bord dans le dossier « NodusRetis ».
 
 ## Expéditeurs
 

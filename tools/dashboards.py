@@ -185,6 +185,40 @@ def private():
     b.graph("Starts / h, by result", [("sum by (status) (increase(jupyterhub_server_spawn_duration_seconds_count[1h]))", "{{status}}")])
     boards.append(b)
 
+    # The service of the recommended relay lists (geo-lists): it runs once a day and writes
+    # its state to a file that the agent reads (list "geo-lists").
+    red0 = [{"color": "red", "value": None}, {"color": "green", "value": 1}]
+    b = Board("nm-geo-lists", "Lists service (geo-lists)", VARS("geo_lists_build_info"))
+    b.stat("Last run", f"time() - max(geo_lists_last_run_timestamp_seconds{{{SEL}}})", "s", w=6)
+    b.stat("Last publication", f"time() - max(geo_lists_last_success_timestamp_seconds{{{SEL}}})", "s", w=6,
+           thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 26 * 3600}])
+    b.stat("Last run without error (1 = yes)", f"min(geo_lists_last_run_ok{{{SEL}}})", w=6, thresholds=red0)
+    b.stat("Checks passed (1 = all)", f"min(geo_lists_check_ok{{{SEL}}})", w=6, thresholds=red0)
+    b.row("Relays")
+    for state, title in (("usable", "Usable"), ("refused", "Refused"),
+                         ("unknown", "No answer"), ("untested", "Not yet tested")):
+        b.stat(title, f'sum(geo_lists_union_relays{{state="{state}", {SEL}}})', w=6)
+    b.graph("Relays, by last verdict", [(f"sum by (state) (geo_lists_union_relays{{{SEL}}})", "{{state}}")], stack=True)
+    b.graph("Relays by source: received, published, removed", [
+        (f"sum by (source) (geo_lists_source_relays{{{SEL}}})", "{{source}} received"),
+        (f"sum by (source) (geo_lists_published_relays{{{SEL}}})", "{{source}} published"),
+        (f"sum by (source) (geo_lists_removed_relays{{{SEL}}})", "{{source}} removed")])
+    b.graph("Relays that took the signed lists", [
+        (f"sum(geo_lists_relays_accepted{{{SEL}}})", "accepted"),
+        (f"sum(geo_lists_relays_total{{{SEL}}})", "given")])
+    b.row("Retention measured")
+    b.stat("Relays measured", f"sum(geo_lists_retention_relays{{{SEL}}})", w=12)
+    b.stat("Witness events still in measurement", f"sum(geo_lists_retention_witnesses{{{SEL}}})", w=12)
+    b.table("Relays by class of event: retention known, and retention 0 (keep nothing)",
+            f'label_replace(sum by (class) (geo_lists_retention_known{{{SEL}}}), "count", "known", "", "")'
+            f' or label_replace(sum by (class) (geo_lists_retention_zero{{{SEL}}}), "count", "zero", "", "")',
+            h=6, columns={"Value": "relays"})
+    b.row("Checks and versions")
+    b.table("Checks before each run (1 = passed)", f"min by (instance, check) (geo_lists_check_ok{{{SEL}}})",
+            h=6, columns={"Value": "passed"})
+    b.table("Versions", f"max by (instance, version, commit) (geo_lists_build_info{{{SEL}}})", h=4)
+    boards.append(b)
+
     b = Board("nm-hosts", "Machines", VARS("node_load1"))
     b.graph("Free disk (part)", [(f"min by (instance, mountpoint) (node_filesystem_avail_bytes{{{SEL}}} / node_filesystem_size_bytes{{{SEL}}})", "{{instance}} {{mountpoint}}")], "percentunit")
     b.graph("Free memory (part)", [(f"max by (instance) (node_memory_MemAvailable_bytes{{{SEL}}} / node_memory_MemTotal_bytes{{{SEL}}})", "{{instance}}")], "percentunit")

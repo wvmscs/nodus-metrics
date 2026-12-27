@@ -29,3 +29,25 @@ name = "geo_lists_relays_accepted"
 [[metric]]
 # geo_lists_relays_total (a name covers its suffixes).
 name = "geo_lists_relays"
+[[metric]]
+# Relays of the union by their last verdict: usable, refused, unknown (no answer),
+# untested.
+name = "geo_lists_union_relays"
+labels = ["state"]
+[[metric]]
+# 1 when the last run ended without an error, else 0.
+name = "geo_lists_last_run_ok"
+[[metric]]
+# Relays whose retention is measured.
+name = "geo_lists_retention_relays"
+[[metric]]
+# Relays with a known retention, by class of event (ephemeral, 1059, nip29).
+name = "geo_lists_retention_known"
+labels = ["class"]
+[[metric]]
+# Relays that keep nothing (retention 0), by class of event.
+name = "geo_lists_retention_zero"
+labels = ["class"]
+[[metric]]
+# Witness events still in measurement.
+name = "geo_lists_retention_witnesses"
