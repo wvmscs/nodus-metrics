@@ -180,3 +180,26 @@ tests:
               check: tor
             exp_annotations:
               summary: "geo-lists lists: check tor failed"
+
+  # geo-lists: a failed last run for 5 min raises the alert; a successful one does not.
+  - interval: 1m
+    input_series:
+      - series: 'geo_lists_last_run_ok{instance="lists", job="geo-lists"}'
+        values: "1x10 0x20"
+      - series: 'geo_lists_last_run_ok{instance="good", job="geo-lists"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 12m
+        groupname: geo-lists
+        alertname: GeoListsRunFailed
+        exp_alerts: []
+      - eval_time: 20m
+        groupname: geo-lists
+        alertname: GeoListsRunFailed
+        exp_alerts:
+          - exp_labels:
+              severity: major
+              instance: lists
+              job: geo-lists
+            exp_annotations:
+              summary: "geo-lists lists: the last run failed (see its log)"

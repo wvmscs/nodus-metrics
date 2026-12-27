@@ -49,7 +49,7 @@ docker compose --profile usage up -d       # with the collector of the B2 report
 ```
 
 Result: `docker compose ps` shows every service `running`. Grafana answers on
-`NM_GRAFANA_PORTS`, with 7 dashboards in the folder « NodusRetis ».
+`NM_GRAFANA_PORTS`, with 8 dashboards in the folder « NodusRetis ».
 
 ## Senders
 

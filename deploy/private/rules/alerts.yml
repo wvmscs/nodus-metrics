@@ -171,3 +171,11 @@ groups:
         labels: {severity: major}
         annotations:
           summary: "geo-lists {{ $labels.instance }}: check {{ $labels.check }} failed"
+      # The last run stopped on an error (geo-lists 0.6.1 and later). The value stays until
+      # the next run: one alert per failed run.
+      - alert: GeoListsRunFailed
+        expr: geo_lists_last_run_ok == 0
+        for: 5m
+        labels: {severity: major}
+        annotations:
+          summary: "geo-lists {{ $labels.instance }}: the last run failed (see its log)"
